@@ -53,7 +53,7 @@ class _HmiShellScreenState extends State<HmiShellScreen> {
   @override
   Widget build(BuildContext context) {
     final assetPath = _activeFunction == 1
-        ? 'assets/mixer_ref.jpg'
+        ? '20261225_202346.jpg'
         : _activeFunction == 2
             ? 'assets/retour_ref.jpg'
             : null;
