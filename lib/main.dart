@@ -48,7 +48,7 @@ class _HmiShellScreenState extends State<HmiShellScreen> {
             Expanded(
               child: InteractiveViewer(
                 minScale: 1.0,
-                maxScale: 3.0,
+                maxScale: 4.0,
                 child: _buildCurrentScreen(),
               ),
             ),
@@ -74,8 +74,8 @@ class _HmiShellScreenState extends State<HmiShellScreen> {
       default:
         return Center(
           child: Text(
-            'Écran F$_activeFunction (Prêt à ajouter)',
-            style: const TextStyle(color: Colors.white70, fontSize: 18),
+            'F$_activeFunction — En attente de capture',
+            style: const TextStyle(color: Colors.white70, fontSize: 16),
           ),
         );
     }
@@ -95,16 +95,27 @@ class _HmiShellScreenState extends State<HmiShellScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 6),
           child: Row(
             children: [
+              Container(
+                width: 14,
+                height: 10,
+                margin: const EdgeInsets.only(right: 6),
+                decoration: BoxDecoration(
+                  border: Border.all(color: Colors.black54, width: 0.7),
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF0055A4), Colors.white, Color(0xFFEF4135)],
+                  ),
+                ),
+              ),
               Text(
                 screenName,
                 style: const TextStyle(
-                    color: Colors.black,
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold),
+                  color: Colors.black,
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-              const SizedBox(width: 18),
-              const Text('003',
-                  style: TextStyle(color: Colors.black, fontSize: 11)),
+              const SizedBox(width: 16),
+              const Text('003', style: TextStyle(color: Colors.black, fontSize: 11)),
               const Spacer(),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -112,23 +123,25 @@ class _HmiShellScreenState extends State<HmiShellScreen> {
                 child: Text(
                   _alarmAcked ? 'OK' : 'A',
                   style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold),
+                    color: Colors.white,
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
               const SizedBox(width: 14),
-              const Text('M',
-                  style: TextStyle(
-                      color: Colors.black,
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold)),
+              const Text(
+                'M',
+                style: TextStyle(
+                  color: Colors.black,
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
               const SizedBox(width: 24),
-              const Text('09:51:55',
-                  style: TextStyle(color: Colors.black, fontSize: 11)),
+              const Text('09:51:55', style: TextStyle(color: Colors.black, fontSize: 11)),
               const SizedBox(width: 16),
-              const Text('31.08.2026',
-                  style: TextStyle(color: Colors.black, fontSize: 11)),
+              const Text('31.08.2026', style: TextStyle(color: Colors.black, fontSize: 11)),
             ],
           ),
         ),
@@ -283,6 +296,7 @@ class MixerScreen extends StatelessWidget {
             child: Row(
               children: [
                 const _StatusSwitchPanel(
+                  showChecks: true,
                   items: [
                     'tension de commande mélangeur 1',
                     'tension de commande mélangeur 2',
@@ -349,126 +363,141 @@ class _MixerLineColumnState extends State<MixerLineColumn> {
         border: Border.all(color: Colors.black54, width: 1),
       ),
       padding: const EdgeInsets.all(6),
-      child: Column(
+      child: Stack(
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-                color: Colors.black87,
-                child: Text(
-                  widget.title,
-                  style: const TextStyle(
-                      color: Colors.amber, fontWeight: FontWeight.bold),
-                ),
-              ),
-              const Spacer(),
-              const _TinyBadge(text: 'B'),
-              const _TinyBadge(text: 'PRE'),
-              const _TinyBadge(text: 'PF'),
-              const _TinyBadge(text: 'SN'),
-            ],
+          Positioned.fill(
+            child: CustomPaint(painter: _MixerPipesPainter()),
           ),
-          const SizedBox(height: 6),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          Column(
             children: [
-              // الصومعة
-              Container(
-                width: 68,
-                height: 82,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFD6C8C8),
-                  border: Border.all(color: Colors.black54),
-                ),
-                child: const Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text('VS',
-                        style: TextStyle(
-                            color: Colors.black, fontWeight: FontWeight.bold)),
-                    SizedBox(height: 6),
-                    Text('0.0 kg',
-                        style: TextStyle(color: Colors.black87, fontSize: 10)),
-                  ],
-                ),
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                    color: Colors.black87,
+                    child: Text(
+                      widget.title,
+                      style: const TextStyle(
+                        color: Colors.amber,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  const _TinyBadge(text: 'B'),
+                  const _TinyBadge(text: 'PRE'),
+                  const _TinyBadge(text: 'PF'),
+                  const _TinyBadge(text: 'SN'),
+                ],
               ),
-              const SizedBox(width: 8),
-              // الموازين وأزرار M / A
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        _ModeButton(
-                          label: isAuto ? 'A' : 'M',
-                          color: isAuto ? Colors.green[700]! : Colors.amber,
-                          onTap: () => setState(() => isAuto = !isAuto),
+              const SizedBox(height: 6),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: 72,
+                    height: 92,
+                    child: CustomPaint(
+                      painter: _ConicalSiloPainter(color: const Color(0xFFD6C8C8)),
+                      child: const Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'VS',
+                              style: TextStyle(
+                                color: Colors.black,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            SizedBox(height: 4),
+                            Text(
+                              '0.0 kg',
+                              style: TextStyle(color: Colors.black87, fontSize: 10),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 4),
-                        const _MiniValueBox(value: '0.0 kg'),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            _ModeButton(
+                              label: isAuto ? 'A' : 'M',
+                              color: isAuto ? Colors.green[700]! : Colors.amber,
+                              onTap: () => setState(() => isAuto = !isAuto),
+                            ),
+                            const SizedBox(width: 4),
+                            const _MiniValueBox(value: '0.0 kg'),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF425CFF),
+                            border: Border.all(color: Colors.black),
+                          ),
+                          child: const Text(
+                            '0.0 kg  eau prédosée',
+                            style: TextStyle(color: Colors.white, fontSize: 9),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        const _MiniValueBox(value: '0.10 bar'),
                       ],
                     ),
-                    const SizedBox(height: 6),
-                    Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF425CFF),
-                        border: Border.all(color: Colors.black),
-                      ),
-                      child: const Text(
-                        '0.0 kg  eau prédosée',
-                        style: TextStyle(color: Colors.white, fontSize: 9),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    const _MiniValueBox(value: '0.10 bar'),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
-          ),
-          const Spacer(),
-          // الخلاط السفلي
-          Row(
-            children: [
-              Container(
-                width: 110,
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF008A2E),
-                  border: Border.all(color: Colors.black),
-                ),
-                child: Column(
-                  children: [
-                    Text(
-                      widget.mixerName,
-                      style: const TextStyle(
-                          color: Colors.amber,
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold),
-                    ),
-                    Text(
-                      '${widget.humidity}  |  ${widget.temp}',
-                      style: const TextStyle(color: Colors.white, fontSize: 9),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 6),
-              _AckButton(acked: widget.alarmAcked, onTap: widget.onAck),
               const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                color: Colors.white,
-                child: Text(
-                  widget.pressure,
-                  style: const TextStyle(
-                      color: Colors.black,
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold),
-                ),
+              Row(
+                children: [
+                  Container(
+                    width: 112,
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF008A2E),
+                      border: Border.all(color: Colors.black),
+                    ),
+                    child: Column(
+                      children: [
+                        Text(
+                          widget.mixerName,
+                          style: const TextStyle(
+                            color: Colors.amber,
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        Text(
+                          '${widget.humidity}  |  ${widget.temp}',
+                          style: const TextStyle(color: Colors.white, fontSize: 9),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  _AckButton(acked: widget.alarmAcked, onTap: widget.onAck),
+                  const Spacer(),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                    color: Colors.white,
+                    child: Text(
+                      widget.pressure,
+                      style: const TextStyle(
+                        color: Colors.black,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -494,82 +523,89 @@ class RetourSableScreen extends StatelessWidget {
     return Container(
       color: const Color(0xFF0E4A52),
       padding: const EdgeInsets.all(8),
-      child: Column(
+      child: Stack(
         children: [
-          // السيور العلوية
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: const [
-              _ConveyorBadge(label: 'GP (4)', state: 'demande'),
-              _ConveyorBadge(label: 'PM (3)', state: 'demande'),
-              _ConveyorBadge(label: 'PP (2)', state: 'demande'),
-              _ConveyorBadge(label: 'PP (1)', state: 'demande'),
-            ],
+          Positioned.fill(
+            child: CustomPaint(painter: _RetourPipesPainter()),
           ),
-          const SizedBox(height: 6),
-          Container(height: 6, color: Colors.grey[400]),
-          const SizedBox(height: 10),
-          Expanded(
-            child: Row(
-              children: [
-                // لوحة Code SNVI
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          Column(
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: const [
+                  _ConveyorBadge(label: 'GP (4)', state: 'demande'),
+                  _ConveyorBadge(label: 'PM (3)', state: 'demande'),
+                  _ConveyorBadge(label: 'PP (2)', state: 'demande'),
+                  _ConveyorBadge(label: 'PP (1)', state: 'demande'),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Container(height: 6, color: Colors.grey[400]),
+              const SizedBox(height: 10),
+              Expanded(
+                child: Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 2),
-                      color: Colors.white,
-                      child: const Text(
-                        'Code SNVI',
-                        style: TextStyle(
-                            color: Colors.black,
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    const _StatusSwitchPanel(
-                      items: [
-                        'tension de commande sable préparé',
-                        'tension de commande vieux sable',
-                        'air comprimé refroidisseur de sable',
-                        'inst. de dépoussiérage F551',
-                        'inst. de dépoussiérage F571',
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          color: Colors.white,
+                          child: const Text(
+                            'Code SNVI',
+                            style: TextStyle(
+                              color: Colors.black,
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        const _StatusSwitchPanel(
+                          showChecks: true,
+                          items: [
+                            'tension de commande sable préparé',
+                            'tension de commande vieux sable',
+                            'air comprimé refroidisseur de sable',
+                            'inst. de dépoussiérage F551',
+                            'inst. de dépoussiérage F571',
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        _AckButton(acked: alarmAcked, onTap: onAck),
                       ],
                     ),
-                    const SizedBox(height: 10),
-                    _AckButton(acked: alarmAcked, onTap: onAck),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                            children: const [
+                              _MidSiloCard(label: '12500 kg'),
+                              _MidSiloCard(label: '12500 kg'),
+                              _MidSiloCard(label: '2000 kg'),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: const [
+                              _SiloTank(code: 'B501', name: 'bentonite', color: Color(0xFF9C27B0)),
+                              _SiloTank(code: 'B502', name: 'Premix', color: Color(0xFFE91E63)),
+                              _SiloTank(code: 'B503', name: 'Filter dust', color: Color(0xFF8D4E2A)),
+                              _SiloTank(code: 'B511', name: 'sable neuf', color: Color(0xFFE65100)),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
-                const SizedBox(width: 14),
-                // الصوامع الملونة B501..B511
-                Expanded(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: const [
-                      _SiloTank(
-                          code: 'B501',
-                          name: 'bentonite',
-                          color: Color(0xFF9C27B0)),
-                      _SiloTank(
-                          code: 'B502',
-                          name: 'Premix',
-                          color: Color(0xFFE91E63)),
-                      _SiloTank(
-                          code: 'B503',
-                          name: 'Filter dust',
-                          color: Color(0xFF8D4E2A)),
-                      _SiloTank(
-                          code: 'B511',
-                          name: 'sable neuf',
-                          color: Color(0xFFE65100)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ],
       ),
@@ -577,7 +613,92 @@ class RetourSableScreen extends StatelessWidget {
   }
 }
 
+// ======================= رسام الأنابيب والصوامع =======================
+class _MixerPipesPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.black45
+      ..strokeWidth = 2
+      ..style = PaintingStyle.stroke;
+
+    final startX = size.width * 0.22;
+    final endX = size.width * 0.28;
+    canvas.drawLine(Offset(startX, 118), Offset(startX, size.height - 32), paint);
+    canvas.drawLine(Offset(endX, 118), Offset(endX, size.height - 32), paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _RetourPipesPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white54
+      ..strokeWidth = 2
+      ..style = PaintingStyle.stroke;
+
+    final yLine = size.height * 0.56;
+    canvas.drawLine(Offset(size.width * 0.34, yLine), Offset(size.width * 0.96, yLine), paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _ConicalSiloPainter extends CustomPainter {
+  final Color color;
+  const _ConicalSiloPainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final fill = Paint()..color = color;
+    final stroke = Paint()
+      ..color = Colors.black87
+      ..strokeWidth = 1.2
+      ..style = PaintingStyle.stroke;
+
+    final path = Path()
+      ..moveTo(6, 4)
+      ..lineTo(size.width - 6, 4)
+      ..lineTo(size.width - 6, size.height * 0.65)
+      ..lineTo(size.width * 0.5, size.height - 4)
+      ..lineTo(6, size.height * 0.65)
+      ..close();
+
+    canvas.drawPath(path, fill);
+    canvas.drawPath(path, stroke);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
 // ======================= مكونات مساعدة تفاعلية =======================
+class _MidSiloCard extends StatelessWidget {
+  final String label;
+  const _MidSiloCard({required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 68,
+      height: 52,
+      decoration: BoxDecoration(
+        color: const Color(0xFFD6DCE0),
+        border: Border.all(color: Colors.black87),
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        label,
+        style: const TextStyle(color: Colors.black, fontSize: 9, fontWeight: FontWeight.bold),
+      ),
+    );
+  }
+}
+
 class _ModeButton extends StatelessWidget {
   final String label;
   final Color color;
@@ -604,7 +725,10 @@ class _ModeButton extends StatelessWidget {
         child: Text(
           label,
           style: const TextStyle(
-              color: Colors.black, fontSize: 11, fontWeight: FontWeight.bold),
+            color: Colors.black,
+            fontSize: 11,
+            fontWeight: FontWeight.bold,
+          ),
         ),
       ),
     );
@@ -630,7 +754,10 @@ class _AckButton extends StatelessWidget {
         child: Text(
           acked ? 'ACKED' : 'ACK',
           style: const TextStyle(
-              color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+            color: Colors.white,
+            fontSize: 10,
+            fontWeight: FontWeight.bold,
+          ),
         ),
       ),
     );
@@ -647,8 +774,7 @@ class _TinyBadge extends StatelessWidget {
       margin: const EdgeInsets.only(left: 2),
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
       color: Colors.white,
-      child: Text(text,
-          style: const TextStyle(color: Colors.black, fontSize: 8)),
+      child: Text(text, style: const TextStyle(color: Colors.black, fontSize: 8)),
     );
   }
 }
@@ -662,8 +788,7 @@ class _MiniValueBox extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       color: Colors.white,
-      child: Text(value,
-          style: const TextStyle(color: Colors.black, fontSize: 9)),
+      child: Text(value, style: const TextStyle(color: Colors.black, fontSize: 9)),
     );
   }
 }
@@ -685,13 +810,15 @@ class _ConveyorBadge extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(label,
-              style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold)),
-          Text(state,
-              style: const TextStyle(color: Colors.yellow, fontSize: 9)),
+          Text(
+            label,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 10,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          Text(state, style: const TextStyle(color: Colors.yellow, fontSize: 9)),
         ],
       ),
     );
@@ -713,7 +840,7 @@ class _SiloTank extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: 66,
-      height: 115,
+      height: 105,
       decoration: BoxDecoration(
         color: color,
         border: Border.all(color: Colors.white70),
@@ -721,15 +848,20 @@ class _SiloTank extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text(code,
-              style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 12)),
+          Text(
+            code,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+              fontSize: 12,
+            ),
+          ),
           const SizedBox(height: 4),
-          Text(name,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white, fontSize: 9)),
+          Text(
+            name,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Colors.white, fontSize: 9),
+          ),
         ],
       ),
     );
@@ -738,7 +870,8 @@ class _SiloTank extends StatelessWidget {
 
 class _StatusSwitchPanel extends StatefulWidget {
   final List<String> items;
-  const _StatusSwitchPanel({required this.items});
+  final bool showChecks;
+  const _StatusSwitchPanel({required this.items, this.showChecks = false});
 
   @override
   State<_StatusSwitchPanel> createState() => _StatusSwitchPanelState();
@@ -756,7 +889,7 @@ class _StatusSwitchPanelState extends State<_StatusSwitchPanel> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 245,
+      width: widget.showChecks ? 265 : 245,
       padding: const EdgeInsets.all(4),
       color: const Color(0xFFD9D9D9),
       child: Column(
@@ -780,10 +913,13 @@ class _StatusSwitchPanelState extends State<_StatusSwitchPanel> {
                     height: 14,
                     alignment: Alignment.center,
                     color: !states[i] ? Colors.red[700] : Colors.white,
-                    child: Text('0',
-                        style: TextStyle(
-                            color: !states[i] ? Colors.white : Colors.black,
-                            fontSize: 8)),
+                    child: Text(
+                      '0',
+                      style: TextStyle(
+                        color: !states[i] ? Colors.white : Colors.black,
+                        fontSize: 8,
+                      ),
+                    ),
                   ),
                 ),
                 InkWell(
@@ -793,12 +929,31 @@ class _StatusSwitchPanelState extends State<_StatusSwitchPanel> {
                     height: 14,
                     alignment: Alignment.center,
                     color: states[i] ? Colors.green[700] : Colors.white,
-                    child: Text('I',
-                        style: TextStyle(
-                            color: states[i] ? Colors.white : Colors.black,
-                            fontSize: 8)),
+                    child: Text(
+                      'I',
+                      style: TextStyle(
+                        color: states[i] ? Colors.white : Colors.black,
+                        fontSize: 8,
+                      ),
+                    ),
                   ),
                 ),
+                if (widget.showChecks)
+                  Container(
+                    width: 16,
+                    height: 14,
+                    margin: const EdgeInsets.only(left: 2),
+                    alignment: Alignment.center,
+                    color: Colors.white,
+                    child: Text(
+                      states[i] ? '✓' : '✕',
+                      style: TextStyle(
+                        color: states[i] ? Colors.green[800] : Colors.red[800],
+                        fontSize: 9,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
               ],
             ),
           );
