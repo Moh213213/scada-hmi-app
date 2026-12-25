@@ -766,7 +766,7 @@ class RetourSableScreen extends StatelessWidget {
                       child: const Text('Code SNVI', style: TextStyle(color: Colors.black, fontSize: 12, fontWeight: FontWeight.bold)),
                     ),
                     const SizedBox(height: 6),
-                    const _SnviMiniPanel(),
+                    _SnviMiniPanel(),
                     const SizedBox(height: 14),
                     _AckButton(acked: alarmAcked, onTap: onAck),
                   ],
