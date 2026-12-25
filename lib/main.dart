@@ -81,7 +81,11 @@ class _HmiShellScreenState extends State<HmiShellScreen> {
                         color: Colors.black.withValues(alpha: 0.65),
                         child: const Text(
                           '1:1',
-                          style: TextStyle(color: Colors.amber, fontSize: 10, fontWeight: FontWeight.bold),
+                          style: TextStyle(
+                            color: Colors.amber,
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
                     ),
@@ -145,7 +149,11 @@ class _HmiShellScreenState extends State<HmiShellScreen> {
               ),
               Text(
                 screenName,
-                style: const TextStyle(color: Colors.black, fontSize: 11, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  color: Colors.black,
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(width: 16),
               const Text('003', style: TextStyle(color: Colors.black, fontSize: 11)),
@@ -155,11 +163,22 @@ class _HmiShellScreenState extends State<HmiShellScreen> {
                 color: _alarmAcked ? Colors.green[700] : Colors.red[700],
                 child: Text(
                   _alarmAcked ? 'OK' : 'A',
-                  style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
               const SizedBox(width: 14),
-              const Text('M', style: TextStyle(color: Colors.black, fontSize: 11, fontWeight: FontWeight.bold)),
+              const Text(
+                'M',
+                style: TextStyle(
+                  color: Colors.black,
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
               const SizedBox(width: 24),
               const Text('09:51:55', style: TextStyle(color: Colors.black, fontSize: 11)),
               const SizedBox(width: 16),
@@ -217,7 +236,9 @@ class _HmiShellScreenState extends State<HmiShellScreen> {
                 },
                 child: Container(
                   decoration: BoxDecoration(
-                    color: isSelected ? const Color(0xFF8FB8D8) : const Color(0xFFE6E6E6),
+                    color: isSelected
+                        ? const Color(0xFF8FB8D8)
+                        : const Color(0xFFE6E6E6),
                     border: Border.all(
                       color: isSelected ? Colors.blue[900]! : Colors.grey[700]!,
                       width: isSelected ? 1.5 : 1,
@@ -226,8 +247,21 @@ class _HmiShellScreenState extends State<HmiShellScreen> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text('F$fNum', style: const TextStyle(color: Colors.black, fontSize: 9, fontWeight: FontWeight.bold)),
-                      Text(labels[fNum] ?? '', style: const TextStyle(color: Colors.black87, fontSize: 8)),
+                      Text(
+                        'F$fNum',
+                        style: const TextStyle(
+                          color: Colors.black,
+                          fontSize: 9,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      Text(
+                        labels[fNum] ?? '',
+                        style: const TextStyle(
+                          color: Colors.black87,
+                          fontSize: 8,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -344,10 +378,8 @@ class MixerDetailedScreen extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // يسار: مفاتيح الخلاطات + الهواء المضغوط
-                    _MixerSwitchesBox(),
+                    const _MixerSwitchesBox(),
                     const SizedBox(width: 10),
-                    // وسط: السيور والوحدات B312..B331
                     Expanded(
                       flex: 5,
                       child: Column(
@@ -375,7 +407,6 @@ class MixerDetailedScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    // يمين: Code SNVI + F551/F571 + B342 + B343 + ACK x4
                     Expanded(
                       flex: 3,
                       child: Column(
@@ -386,10 +417,17 @@ class MixerDetailedScreen extends StatelessWidget {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                 color: Colors.white,
-                                child: const Text('Code SNVI', style: TextStyle(color: Colors.black, fontSize: 10, fontWeight: FontWeight.bold)),
+                                child: const Text(
+                                  'Code SNVI',
+                                  style: TextStyle(
+                                    color: Colors.black,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
                               ),
                               const SizedBox(width: 8),
-                              const _SnviMiniPanel(),
+                              _SnviMiniPanel(),
                             ],
                           ),
                           const Spacer(),
@@ -407,7 +445,14 @@ class MixerDetailedScreen extends StatelessWidget {
                                       border: Border.all(color: Colors.black),
                                     ),
                                     alignment: Alignment.center,
-                                    child: const Text('B343', style: TextStyle(color: Colors.black, fontSize: 10, fontWeight: FontWeight.bold)),
+                                    child: const Text(
+                                      'B343',
+                                      style: TextStyle(
+                                        color: Colors.black,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
                                   ),
                                   const SizedBox(height: 4),
                                   const _BeltDemand(label: 'GP (4)', status: 'demande'),
@@ -506,13 +551,19 @@ class _LineModuleState extends State<_LineModule> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // رأس الخط + B PRE PF SN
               Row(
                 children: [
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
                     color: Colors.black87,
-                    child: Text(widget.lineTitle, style: const TextStyle(color: Colors.amber, fontWeight: FontWeight.bold, fontSize: 13)),
+                    child: Text(
+                      widget.lineTitle,
+                      style: const TextStyle(
+                        color: Colors.amber,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                      ),
+                    ),
                   ),
                   const Spacer(),
                   for (final tag in ['B', 'PRE', 'PF', 'SN'])
@@ -520,12 +571,18 @@ class _LineModuleState extends State<_LineModule> {
                       margin: const EdgeInsets.only(left: 3),
                       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                       color: const Color(0xFF5A3E2B),
-                      child: Text(tag, style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
+                      child: Text(
+                        tag,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 9,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
                 ],
               ),
               const SizedBox(height: 6),
-              // الصومعة الرئيسية + الموازين الإضافية
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -538,13 +595,27 @@ class _LineModuleState extends State<_LineModule> {
                         padding: const EdgeInsets.only(top: 16),
                         child: Column(
                           children: [
-                            Text(widget.siloCode, style: const TextStyle(color: Colors.black, fontSize: 10, fontWeight: FontWeight.bold)),
+                            Text(
+                              widget.siloCode,
+                              style: const TextStyle(
+                                color: Colors.black,
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                             const Text('vieux sable', style: TextStyle(color: Colors.black87, fontSize: 8)),
                             const SizedBox(height: 8),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                               color: Colors.white,
-                              child: const Text('VS', style: TextStyle(color: Colors.black, fontSize: 9, fontWeight: FontWeight.bold)),
+                              child: const Text(
+                                'VS',
+                                style: TextStyle(
+                                  color: Colors.black,
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                             ),
                           ],
                         ),
@@ -558,17 +629,21 @@ class _LineModuleState extends State<_LineModule> {
                       children: [
                         Row(
                           children: [
-                            _ModeChip(
-                              auto: autoMain,
-                              onTap: () => setState(() => autoMain = !autoMain),
-                            ),
+                            _ModeChip(auto: autoMain, onTap: () => setState(() => autoMain = !autoMain)),
                             const SizedBox(width: 6),
                             const _ReadBox(text: '0.0 kg'),
                             const Spacer(),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                               color: const Color(0xFFD964A8),
-                              child: Text('${widget.bAdd}  0.0 kg', style: const TextStyle(color: Colors.black, fontSize: 9, fontWeight: FontWeight.bold)),
+                              child: Text(
+                                '${widget.bAdd}  0.0 kg',
+                                style: const TextStyle(
+                                  color: Colors.black,
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                             ),
                           ],
                         ),
@@ -578,15 +653,33 @@ class _LineModuleState extends State<_LineModule> {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                               color: const Color(0xFF0097A7),
-                              child: const Text('H2O-1', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
+                              child: const Text(
+                                'H2O-1',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                             ),
                             const Spacer(),
                             Container(
                               width: 66,
                               height: 50,
-                              decoration: BoxDecoration(color: const Color(0xFFC8649C), border: Border.all(color: Colors.black)),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFC8649C),
+                                border: Border.all(color: Colors.black),
+                              ),
                               alignment: Alignment.center,
-                              child: Text('${widget.hAdd}\n0.0 kg', textAlign: TextAlign.center, style: const TextStyle(color: Colors.black, fontSize: 9, fontWeight: FontWeight.bold)),
+                              child: Text(
+                                '${widget.hAdd}\n0.0 kg',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: Colors.black,
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                             ),
                           ],
                         ),
@@ -606,7 +699,6 @@ class _LineModuleState extends State<_LineModule> {
                 ],
               ),
               const SizedBox(height: 8),
-              // ثلاث قواديس B101 / B120 / B103
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
@@ -616,7 +708,6 @@ class _LineModuleState extends State<_LineModule> {
                 ],
               ),
               const Spacer(),
-              // حساس الرطوبة والحرارة + الخلاط EIRICH
               Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
@@ -625,32 +716,49 @@ class _LineModuleState extends State<_LineModule> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                         color: Colors.white,
-                        child: Text('${widget.humidity}\n${widget.temp}', style: const TextStyle(color: Colors.black, fontSize: 9, fontWeight: FontWeight.bold)),
+                        child: Text(
+                          '${widget.humidity}\n${widget.temp}',
+                          style: const TextStyle(
+                            color: Colors.black,
+                            fontSize: 9,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       ),
                       const SizedBox(height: 4),
                       Container(
                         width: 148,
                         height: 62,
                         padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(color: const Color(0xFF008A2E), border: Border.all(color: Colors.black)),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF008A2E),
+                          border: Border.all(color: Colors.black),
+                        ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Row(
                               children: [
-                                Text(widget.mixerCode, style: const TextStyle(color: Colors.amber, fontSize: 11, fontWeight: FontWeight.bold)),
+                                Text(
+                                  widget.mixerCode,
+                                  style: const TextStyle(
+                                    color: Colors.amber,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
                                 const Spacer(),
                                 const Text('EIRICH', style: TextStyle(color: Colors.white70, fontSize: 9)),
                               ],
                             ),
                             const Spacer(),
                             Row(
-                              children: [
-                                const _ReadBox(text: '0 A'),
-                                const SizedBox(width: 6),
-                                const _ReadBox(text: '0%'),
-                                const Spacer(),
-                                const _ReadBox(text: '0 A'),
+                              children: const [
+                                _ReadBox(text: '0 A'),
+                                SizedBox(width: 6),
+                                _ReadBox(text: '0%'),
+                                Spacer(),
+                                _ReadBox(text: '0 A'),
                               ],
                             ),
                           ],
@@ -666,7 +774,10 @@ class _LineModuleState extends State<_LineModule> {
                         width: 112,
                         height: 68,
                         padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(color: const Color(0xFF007E28), border: Border.all(color: Colors.black)),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF007E28),
+                          border: Border.all(color: Colors.black),
+                        ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -688,13 +799,27 @@ class _LineModuleState extends State<_LineModule> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                             color: Colors.white,
-                            child: Text('A301\n${widget.a301Pct}\n${widget.a301Force}', style: const TextStyle(color: Colors.black, fontSize: 8, fontWeight: FontWeight.bold)),
+                            child: Text(
+                              'A301\n${widget.a301Pct}\n${widget.a301Force}',
+                              style: const TextStyle(
+                                color: Colors.black,
+                                fontSize: 8,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                           ),
                           const SizedBox(width: 6),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                             color: Colors.white,
-                            child: Text(widget.pctRight, style: const TextStyle(color: Colors.black, fontSize: 9, fontWeight: FontWeight.bold)),
+                            child: Text(
+                              widget.pctRight,
+                              style: const TextStyle(
+                                color: Colors.black,
+                                fontSize: 9,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                           ),
                         ],
                       ),
@@ -710,7 +835,14 @@ class _LineModuleState extends State<_LineModule> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                     color: const Color(0xFFD9C3C9),
-                    child: Text('${widget.bottomSilo}  0 kg', style: const TextStyle(color: Colors.black, fontSize: 8, fontWeight: FontWeight.bold)),
+                    child: Text(
+                      '${widget.bottomSilo}  0 kg',
+                      style: const TextStyle(
+                        color: Colors.black,
+                        fontSize: 8,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                   ),
                   const Spacer(),
                   Text(widget.motorR, style: const TextStyle(color: Colors.white70, fontSize: 8)),
@@ -763,7 +895,14 @@ class RetourSableScreen extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                       color: Colors.white,
-                      child: const Text('Code SNVI', style: TextStyle(color: Colors.black, fontSize: 12, fontWeight: FontWeight.bold)),
+                      child: const Text(
+                        'Code SNVI',
+                        style: TextStyle(
+                          color: Colors.black,
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
                     const SizedBox(height: 6),
                     _SnviMiniPanel(),
@@ -985,7 +1124,14 @@ class _UnitCard extends StatelessWidget {
           ),
           child: Column(
             children: [
-              Text(code, style: TextStyle(color: active ? Colors.amber : Colors.black, fontSize: 10, fontWeight: FontWeight.bold)),
+              Text(
+                code,
+                style: TextStyle(
+                  color: active ? Colors.amber : Colors.black,
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
               if (line1.isNotEmpty) _ReadBox(text: line1),
               const SizedBox(height: 2),
               _ReadBox(text: line2),
@@ -1014,6 +1160,8 @@ class _BeltDemand extends StatelessWidget {
 }
 
 class _MixerSwitchesBox extends StatefulWidget {
+  const _MixerSwitchesBox();
+
   @override
   State<_MixerSwitchesBox> createState() => _MixerSwitchesBoxState();
 }
@@ -1054,6 +1202,8 @@ class _MixerSwitchesBoxState extends State<_MixerSwitchesBox> {
 }
 
 class _SnviMiniPanel extends StatefulWidget {
+  const _SnviMiniPanel();
+
   @override
   State<_SnviMiniPanel> createState() => _SnviMiniPanelState();
 }
