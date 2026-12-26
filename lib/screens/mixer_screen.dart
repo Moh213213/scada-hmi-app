@@ -1,139 +1,231 @@
-import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+
+import '../painters/ligne1_painter.dart';
 import '../state/mixer_simulation.dart';
+import '../models/equipment.dart';
+import '../widgets/equipment_details_sheet.dart';
+import '../widgets/scada_header.dart';
 
-/// Vector reconstruction of the supplied Ligne 1 reference.
-/// All coordinates use the 1216 x 1280 reference canvas.
-class Ligne1Painter extends CustomPainter {
-  Ligne1Painter({required this.simulation}) : super(repaint: simulation);
-  final MixerSimulation simulation;
+class MixerScreen extends StatefulWidget {
+  const MixerScreen({super.key});
 
-  static const double w = 1216, h = 1280;
-  static const Color green = Color(0xFF07551D);
-  static const Color pink = Color(0xFFE5B9D7);
-  static const Color purple = Color(0xFF741A83);
-  static const Color blue = Color(0xFF1645E9);
-  static const Color ink = Color(0xFF111111);
+  @override
+  State<MixerScreen> createState() => _MixerScreenState();
+}
 
-  final Paint _p = Paint()..isAntiAlias = true;
-  void rect(Canvas c, double x, double y, double rw, double rh, Color color, {Color? stroke, double sw = 2, double radius = 0}) {
-    _p..color = color..style = PaintingStyle.fill..strokeWidth = sw;
-    final r = RRect.fromRectAndRadius(Rect.fromLTWH(x,y,rw,rh), Radius.circular(radius));
-    c.drawRRect(r,_p);
-    if (stroke != null) { _p..color = stroke..style = PaintingStyle.stroke..strokeWidth = sw; c.drawRRect(r,_p); _p.style = PaintingStyle.fill; }
-  }
-  void line(Canvas c, Offset a, Offset b, {Color color = ink, double sw = 3}) { _p..color=color..strokeWidth=sw..style=PaintingStyle.stroke..strokeCap=StrokeCap.square; c.drawLine(a,b,_p); _p.style=PaintingStyle.fill; }
-  void txt(Canvas c, String s, double x, double y, double size, {Color color = ink, FontWeight weight = FontWeight.w600, double maxWidth = 300}) {
-    final tp = TextPainter(text: TextSpan(text:s, style:TextStyle(color:color,fontSize:size,fontWeight:weight)),textDirection:TextDirection.ltr,maxLines:1)..layout(maxWidth:maxWidth);
-    tp.paint(c,Offset(x,y));
-  }
-  void boxLabel(Canvas c, String s, double x, double y, double rw, double rh, {Color fill = pink, double size = 22}) { rect(c,x,y,rw,rh,fill,stroke:ink,sw:2); txt(c,s,x+8,y+3,size); }
-  void pipe(Canvas c, List<Offset> pts, {Color color = const Color(0xFF031E0A), double sw = 4}) { for(var i=0;i<pts.length-1;i++) line(c,pts[i],pts[i+1],color:color,sw:sw); }
-  void valve(Canvas c, double x, double y, {bool open = false}) {
-    final path=Path()..moveTo(x-13,y-18)..lineTo(x,y)..lineTo(x-13,y+18)..close();
-    final path2=Path()..moveTo(x+13,y-18)..lineTo(x,y)..lineTo(x+13,y+18)..close();
-    _p..color=const Color(0xFFF8F1F8)..style=PaintingStyle.fill; c.drawPath(path,_p); c.drawPath(path2,_p);
-    _p..color=ink..style=PaintingStyle.stroke..strokeWidth=2; c.drawPath(path,_p); c.drawPath(path2,_p); _p.style=PaintingStyle.fill;
-    if(open) line(c,Offset(x-8,y-22),Offset(x+8,y+22),color:Colors.green,sw:4);
-  }
-  void hopper(Canvas c,double x,double y,double rw,double rh,String tag,String value,{Color fill=pink}) {
-    final path=Path()..moveTo(x,y)..lineTo(x+rw,y)..lineTo(x+rw*.78,y+rh*.65)..lineTo(x+rw*.60,y+rh*.88)..lineTo(x+rw*.40,y+rh*.88)..lineTo(x+rw*.22,y+rh*.65)..close();
-    _p..color=fill..style=PaintingStyle.fill; c.drawPath(path,_p); _p..color=ink..style=PaintingStyle.stroke..strokeWidth=3; c.drawPath(path,_p); _p.style=PaintingStyle.fill;
-    txt(c,tag,x+7,y+5,18); rect(c,x+rw*.22,y+rh*.30,rw*.56,25,const Color(0xFFF0DDED),stroke:ink,sw:1); txt(c,value,x+rw*.32,y+rh*.30+2,18);
-    rect(c,x+rw*.43,y+rh*.87,rw*.14,17,const Color(0xFF5C4A5B),stroke:ink,sw:1);
-    rect(c,x+rw*.44,y+rh*.75,rw*.12,10,Colors.green,stroke:ink,sw:1);
-  }
-  void silo(Canvas c) {
-    rect(c,115,60,185,302,const Color(0xFFD8C8D4),stroke:ink,sw:4,radius:8);
-    rect(c,194,70,24,14,const Color(0xFFF2D500),stroke:ink,sw:2);
-    rect(c,178,93,55,37,const Color(0xFF6B6570),stroke:ink,sw:3);
-    final tri=Path()..moveTo(190,102)..lineTo(220,102)..lineTo(205,120)..close(); _p..color=Colors.green..style=PaintingStyle.fill; c.drawPath(tri,_p); _p..color=ink..style=PaintingStyle.stroke..strokeWidth=2; c.drawPath(tri,_p); _p.style=PaintingStyle.fill;
-    txt(c,'1B401',164,160,24,color:Colors.white); txt(c,'sable',169,202,21,color:Colors.white);
-    rect(c,177,270,66,30,const Color(0xFFD7C7D5),stroke:ink,sw:2); txt(c,'VS',193,273,21);
-    final funnel=Path()..moveTo(116,362)..lineTo(299,362)..lineTo(262,417)..lineTo(227,440)..lineTo(188,440)..lineTo(153,417)..close(); _p..color=const Color(0xFFD8C8D4)..style=PaintingStyle.fill; c.drawPath(funnel,_p); _p..color=ink..style=PaintingStyle.stroke..strokeWidth=4; c.drawPath(funnel,_p); _p.style=PaintingStyle.fill;
-    pipe(c,[const Offset(206,440),const Offset(206,457),const Offset(292,457)]); txt(c,'1H101',224,443,17);
-  }
-  void controller(Canvas c,double x,double y,double rw,double rh,{bool bluePanel=false}) {
-    rect(c,x,y,rw,rh,bluePanel?blue:const Color(0xFFD9BBD3),stroke:ink,sw:3);
-    rect(c,x+9,y+10,48,42,const Color(0xFFFFD92B),stroke:ink,sw:2); txt(c,'M',x+22,y+13,29);
-    rect(c,x+69,y+10,44,42,const Color(0xFFAAA0B0),stroke:ink,sw:2);
-    rect(c,x+122,y+10,48,42,const Color(0xFFB9B1BF),stroke:ink,sw:2); txt(c,'➜',x+128,y+8,30);
-    rect(c,x+rw-67,y+10,52,42,const Color(0xFFE8D6E7),stroke:ink,sw:2); txt(c,'Q',x+rw-53,y+13,28,color:const Color(0xFFFFD82B));
-    rect(c,x+8,y+64,rw-16,27,const Color(0xFFF1DFEF),stroke:ink,sw:1); txt(c,'◆◆  0.0 kg',x+14,y+64,21);
-    rect(c,x+8,y+93,rw-16,27,const Color(0xFFF1DFEF),stroke:ink,sw:1); txt(c,'▽    0.0 kg',x+14,y+93,21);
-    rect(c,x+8,y+122,rw-16,17,const Color(0xFFE8D8E7),stroke:ink,sw:1);
-  }
-  void mixer(Canvas c) {
-    rect(c,130,905,402,162,const Color(0xFF006A20),stroke:ink,sw:4,radius:12);
-    rect(c,148,940,365,105,const Color(0xFF087A2B),stroke:const Color(0xFF111111),sw:3,radius:8);
-    txt(c,'1R201',207,910,25,color:Colors.white,weight:FontWeight.bold);
-    line(c,const Offset(165,964),const Offset(495,964),color:const Color(0xFFB7D6B8),sw:5);
-    line(c,const Offset(165,1030),const Offset(495,1030),color:const Color(0xFFB7D6B8),sw:5);
-    for(final x in [166.0,500.0]) { _p..color=const Color(0xFFEADBEA)..style=PaintingStyle.fill; c.drawCircle(Offset(x,981),18,_p); _p..color=ink..style=PaintingStyle.stroke..strokeWidth=3; c.drawCircle(Offset(x,981),18,_p); _p.style=PaintingStyle.fill; }
-    for(final p in [Offset(174,1035),Offset(493,1035),Offset(335,1052)]) { _p..color=Colors.white..style=PaintingStyle.fill; c.drawCircle(p,10,_p); _p..color=ink..style=PaintingStyle.stroke..strokeWidth=2; c.drawCircle(p,10,_p); _p.style=PaintingStyle.fill; }
-    rect(c,210,986,70,55,const Color(0xFFE7CFE2),stroke:ink,sw:2); txt(c,'0%',220,987,23); txt(c,'0 A',220,1014,22);
-    rect(c,49,954,78,29,pink,stroke:ink); txt(c,'0 A',66,957,20); rect(c,541,954,78,29,pink,stroke:ink); txt(c,'0 A',558,957,20);
-    final imp=Path()..moveTo(304,1072)..lineTo(347,1072)..lineTo(325,1112)..close(); _p..color=Colors.green..style=PaintingStyle.fill; c.drawPath(imp,_p); _p..color=ink..style=PaintingStyle.stroke..strokeWidth=3; c.drawPath(imp,_p); _p.style=PaintingStyle.fill;
+class _MixerScreenState extends State<MixerScreen> {
+  late final MixerSimulation _simulation;
+
+  final List<Equipment> _equipment = [
+    Equipment(
+      id: '1B401',
+      name: 'صومعة الرمل',
+      kind: EquipmentKind.silo,
+      bounds: Rect.fromLTWH(115, 60, 185, 380),
+      description: 'صومعة تخزين الرمل.',
+    ),
+    Equipment(
+      id: '1B102',
+      name: 'قمع التغذية العلوي',
+      kind: EquipmentKind.hopper,
+      bounds: Rect.fromLTWH(1012, 182, 174, 94),
+    ),
+    Equipment(
+      id: '1H120',
+      name: 'قمع المواد',
+      kind: EquipmentKind.hopper,
+      bounds: Rect.fromLTWH(1037, 333, 131, 128),
+    ),
+    Equipment(
+      id: '1B101',
+      name: 'قمع الرمل الأول',
+      kind: EquipmentKind.hopper,
+      bounds: Rect.fromLTWH(117, 618, 205, 131),
+    ),
+    Equipment(
+      id: '1B120',
+      name: 'قمع الرمل الثاني',
+      kind: EquipmentKind.hopper,
+      bounds: Rect.fromLTWH(487, 619, 133, 140),
+    ),
+    Equipment(
+      id: '1B103',
+      name: 'قمع التغذية الثالث',
+      kind: EquipmentKind.hopper,
+      bounds: Rect.fromLTWH(777, 620, 170, 107),
+    ),
+    Equipment(
+      id: 'V101',
+      name: 'صمام التحكم الأول',
+      kind: EquipmentKind.valve,
+      bounds: Rect.fromLTWH(830, 510, 55, 60),
+    ),
+    Equipment(
+      id: 'V102',
+      name: 'صمام الماء',
+      kind: EquipmentKind.valve,
+      bounds: Rect.fromLTWH(835, 730, 60, 60),
+      description: 'صمام فتح وإغلاق الماء.',
+    ),
+    Equipment(
+      id: 'V103',
+      name: 'صمام التحكم الثالث',
+      kind: EquipmentKind.valve,
+      bounds: Rect.fromLTWH(990, 435, 60, 60),
+    ),
+    Equipment(
+      id: '1R201',
+      name: 'الخلاط الرئيسي',
+      kind: EquipmentKind.mixer,
+      bounds: Rect.fromLTWH(130, 905, 402, 162),
+      description: 'الخلاط الرئيسي لعملية المزج.',
+    ),
+    Equipment(
+      id: 'CTRL01',
+      name: 'لوحة تشغيل الخلاط',
+      kind: EquipmentKind.panel,
+      bounds: Rect.fromLTWH(622, 853, 508, 237),
+      description: 'لوحة التحكم والتشغيل والإنذارات.',
+    ),
+    Equipment(
+      id: 'A301',
+      name: 'محرك الخلاط',
+      kind: EquipmentKind.motor,
+      bounds: Rect.fromLTWH(547, 1139, 60, 95),
+    ),
+    Equipment(
+      id: '1E201',
+      name: 'ميزان الوزن',
+      kind: EquipmentKind.meter,
+      bounds: Rect.fromLTWH(245, 1118, 183, 113),
+    ),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _simulation = MixerSimulation();
   }
 
   @override
-  void paint(Canvas canvas, Size size) {
-    canvas.save(); canvas.scale(size.width/w,size.height/h);
-    rect(canvas,0,0,w,h,green);
-    rect(canvas,0,0,w,h,green,stroke:const Color(0xFF102D18),sw:8);
-    // Top process symbols and line title.
-    rect(canvas,24,36,68,65,const Color(0xFFD9D1DA),stroke:ink,sw:3); rect(canvas,32,44,52,49,const Color(0xFF173FC5),stroke:ink,sw:2); rect(canvas,52,44,32,49,const Color(0xFFEFEFEF),stroke:ink,sw:1);
-    rect(canvas,24,111,58,57,pink,stroke:ink,sw:3); txt(canvas,'◆',36,119,33,color:purple);
-    rect(canvas,370,63,226,72,green,stroke:ink,sw:3); txt(canvas,'Ligne 1',394,75,43,color:ink,weight:FontWeight.bold);
-    const labels=['B','PRE','PF','SN']; for(var i=0;i<4;i++){ final x=758.0+i*116; rect(canvas,x,18,68,44,i==0?purple:const Color(0xFF5D1820),stroke:ink,sw:2); txt(canvas,labels[i],x+15,20,25,color:Colors.white); for(var j=0;j<2;j++){rect(canvas,x+20+j*45,76,39,26,const Color(0xFFE6D9E7),stroke:ink,sw:2); line(canvas,Offset(x+23+j*45,89),Offset(x+54+j*45,89),color:purple,sw:3);} }
-    boxLabel(canvas,'▽     0%',652,85,128,33,fill:const Color(0xFFE8D9E7),size:20);
-    silo(canvas);
-    controller(canvas,720,180,278,148);
-    hopper(canvas,1012,182,174,94,'1B102','0.0 kg');
-    hopper(canvas,1037,333,131,128,'1H120','0.0kg');
-    // Upper and middle dosing controllers.
-    controller(canvas,24,456,268,143);
-    controller(canvas,326,419,205,145);
-    controller(canvas,565,419,278,184,bluePanel:true);
-    rect(canvas,821,374,68,32,const Color(0xFF00D4E8),stroke:ink,sw:2); txt(canvas,'H2O-1',827,377,20,color:ink);
-    hopper(canvas,117,618,205,131,'1B101','0 kg');
-    hopper(canvas,487,619,133,140,'1B120','0.0 kg');
-    hopper(canvas,777,620,170,107,'1B103','0.0kg',fill:const Color(0xFF67A9E6));
-    // Pipe network, junctions and valves.
-    pipe(canvas,[const Offset(224,749),const Offset(224,785),const Offset(320,785),const Offset(320,905)]);
-    pipe(canvas,[const Offset(553,760),const Offset(553,788),const Offset(320,788)]);
-    pipe(canvas,[const Offset(862,727),const Offset(862,817),const Offset(320,817)]);
-    pipe(canvas,[const Offset(1140,460),const Offset(1180,460),const Offset(1180,484),const Offset(980,484)]);
-    valve(canvas,857,540); valve(canvas,865,760,open:simulation.valveOpen); valve(canvas,1018,465);
-    boxLabel(canvas,'0',886,526,58,38,fill:const Color(0xFFE9D8E8),size:24);
-    boxLabel(canvas,'▽  4%',882,745,121,35,fill:const Color(0xFFE9D8E8),size:20);
-    // Right-hand pneumatic / control panel.
-    rect(canvas,1028,500,162,264,purple,stroke:ink,sw:4); rect(canvas,1040,512,56,42,const Color(0xFFFFD72A),stroke:ink,sw:2); txt(canvas,'M',1052,515,27);
-    for(var i=0;i<4;i++) rect(canvas,1040,565+i*48,56,40,i==0?const Color(0xFFB85D7B):const Color(0xFFE4D3E4),stroke:ink,sw:2);
-    rect(canvas,1105,512,72,116,const Color(0xFFE8D9E8),stroke:ink,sw:2); txt(canvas,'▽',1123,524,34); txt(canvas,'0',1134,587,20);
-    boxLabel(canvas,'◆ 0.10bar',1105,698,82,29,fill:const Color(0xFFE8D9E8),size:16);
-    // Moisture / temperature readout.
-    rect(canvas,382,837,145,67,pink,stroke:ink,sw:3); txt(canvas,'💧 2.71 %',390,839,25); txt(canvas,'♨ ${simulation.mixerTemperature.toStringAsFixed(1)}°C',390,870,24);
-    mixer(canvas);
-    // Mixer operation panel.
-    rect(canvas,622,853,508,237,const Color(0xFF00751F),stroke:ink,sw:4);
-    rect(canvas,638,865,54,40,const Color(0xFFFFD72B),stroke:ink,sw:2); txt(canvas,'M',650,868,27);
-    boxLabel(canvas,'0',700,865,56,40,fill:pink,size:25); rect(canvas,766,865,54,40,const Color(0xFFD8C5D7),stroke:ink,sw:2); rect(canvas,829,865,57,40,const Color(0xFFE2D1E1),stroke:ink,sw:2); txt(canvas,'↟',841,862,32);
-    txt(canvas,'1',974,867,23,color:Colors.black); txt(canvas,simulation.running?'1 / 1':'0 / 0',968,909,25,color:Colors.black);
-    for(var i=0;i<3;i++) rect(canvas,640+i*67,925,56,35,const Color(0xFFE8D5E5),stroke:ink,sw:2);
-    rect(canvas,703,975,65,57,pink,stroke:ink,sw:2); txt(canvas,'⚙',716,981,30);
-    rect(canvas,800,1040,93,38,simulation.acknowledged?Colors.green:Colors.red,stroke:ink,sw:3); txt(canvas,'ACK',812,1042,27,color:Colors.white,weight:FontWeight.bold);
-    rect(canvas,903,968,217,108,const Color(0xFFE8D9E8),stroke:ink,sw:3); for(var i=0;i<3;i++) rect(canvas,912+i*68,978,62,65,const Color(0xFFF8F1F8),stroke:ink,sw:1); txt(canvas,'0',914,1047,22);
-    // Bottom weighing unit and motor.
-    rect(canvas,245,1118,183,113,pink,stroke:ink,sw:3); txt(canvas,'1E201',253,1120,22); boxLabel(canvas,'Q',365,1130,52,35,fill:pink,size:24); boxLabel(canvas,'0 kg',274,1180,127,30,fill:pink,size:19);
-    rect(canvas,547,1139,60,95,const Color(0xFF00641B),stroke:ink,sw:3); _p..color=Colors.white..style=PaintingStyle.fill; canvas.drawCircle(const Offset(578,1173),13,_p); txt(canvas,'A301',546,1113,20,color:Colors.white);
-    boxLabel(canvas,'P',651,1106,42,33,fill:const Color(0xFFE7F2E7),size:22); boxLabel(canvas,'41.4%',630,1150,83,31,fill:pink,size:19); boxLabel(canvas,'M',720,1140,55,40,fill:const Color(0xFFFFD72B),size:25); boxLabel(canvas,'2.40 N/cm²',630,1184,142,30,fill:pink,size:17);
-    // Main lower transfer line.
-    pipe(canvas,[const Offset(235,1248),const Offset(620,1248)],color:const Color(0xFFE6CFE4),sw:9); line(canvas,const Offset(235,1248),const Offset(620,1248),color:ink,sw:2); txt(canvas,'1H301',548,1230,18,color:Colors.white);
-    rect(canvas,670,1210,54,37,pink,stroke:ink,sw:2); txt(canvas,'▽',681,1211,28);
-    canvas.restore();
+  void dispose() {
+    _simulation.dispose();
+    super.dispose();
+  }
+
+  void _onDrawingTap(TapUpDetails details) {
+    final position = details.localPosition;
+
+    for (final item in _equipment.reversed) {
+      if (item.bounds.contains(position)) {
+        showModalBottomSheet<void>(
+          context: context,
+          isScrollControlled: true,
+          backgroundColor: const Color(0xFF1B252D),
+          builder: (context) {
+            return EquipmentDetailsSheet(
+              equipment: item,
+              simulation: _simulation,
+            );
+          },
+        );
+        return;
+      }
+    }
   }
 
   @override
-  bool shouldRepaint(covariant Ligne1Painter oldDelegate) => oldDelegate.simulation != simulation;
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFF111820),
+      body: SafeArea(
+        child: Column(
+          children: [
+            AnimatedBuilder(
+              animation: _simulation,
+              builder: (context, child) {
+                return ScadaHeader(
+                  running: _simulation.running,
+                );
+              },
+            ),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final scale = [
+                    constraints.maxWidth / Ligne1Painter.w,
+                    constraints.maxHeight / Ligne1Painter.h,
+                  ].reduce((a, b) => a < b ? a : b);
+
+                  return Center(
+                    child: InteractiveViewer(
+                      minScale: 0.5,
+                      maxScale: 4.0,
+                      child: SizedBox(
+                        width: Ligne1Painter.w * scale,
+                        height: Ligne1Painter.h * scale,
+                        child: FittedBox(
+                          fit: BoxFit.fill,
+                          child: SizedBox(
+                            width: Ligne1Painter.w,
+                            height: Ligne1Painter.h,
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTapUp: _onDrawingTap,
+                              child: CustomPaint(
+                                size: const Size(
+                                  Ligne1Painter.w,
+                                  Ligne1Painter.h,
+                                ),
+                                painter: Ligne1Painter(
+                                  simulation: _simulation,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: _simulation.toggleRun,
+                      icon: Icon(
+                        _simulation.running
+                            ? Icons.stop
+                            : Icons.play_arrow,
+                      ),
+                      label: Text(
+                        _simulation.running ? 'STOP' : 'START',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: _simulation.toggleValve,
+                      icon: const Icon(Icons.tune),
+                      label: Text(
+                        _simulation.valveOpen
+                            ? 'CLOSE VALVE'
+                            : 'OPEN VALVE',
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
