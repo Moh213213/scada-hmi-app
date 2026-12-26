@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'ligne1_painter.dart';
 import '../state/mixer_simulation.dart';
 
-/// رسم الخطوط الثلاثة أفقيًا في لوحة واحدة.
 class ThreeLignesPainter extends CustomPainter {
   ThreeLignesPainter({
     required this.simulation1,
@@ -26,6 +25,65 @@ class ThreeLignesPainter extends CustomPainter {
   static const double w = lineWidth * 3;
   static const double h = Ligne1Painter.h;
 
+  static const List<Color> lineColors = [
+    Color(0xFF07551D),
+    Color(0xFF00A6C8),
+    Color(0xFFE2C323),
+  ];
+
+  void drawLineTitle(Canvas canvas, int index) {
+    final color = lineColors[index];
+
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+
+    canvas.drawRect(
+      Rect.fromLTWH(
+        index * lineWidth + 370,
+        63,
+        226,
+        72,
+      ),
+      paint,
+    );
+
+    paint
+      ..color = const Color(0xFF111111)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3;
+
+    canvas.drawRect(
+      Rect.fromLTWH(
+        index * lineWidth + 370,
+        63,
+        226,
+        72,
+      ),
+      paint,
+    );
+
+    final textPainter = TextPainter(
+      text: TextSpan(
+        text: 'Ligne ${index + 1}',
+        style: const TextStyle(
+          color: Color(0xFF111111),
+          fontSize: 43,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+
+    textPainter.paint(
+      canvas,
+      Offset(
+        index * lineWidth + 394,
+        75,
+      ),
+    );
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     final simulations = [
@@ -41,6 +99,7 @@ class ThreeLignesPainter extends CustomPainter {
 
       final painter = Ligne1Painter(
         simulation: simulations[i],
+        backgroundColor: lineColors[i],
       );
 
       painter.paint(
@@ -49,6 +108,8 @@ class ThreeLignesPainter extends CustomPainter {
       );
 
       canvas.restore();
+
+      drawLineTitle(canvas, i);
     }
   }
 
