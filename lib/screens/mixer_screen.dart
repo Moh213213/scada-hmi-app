@@ -1,7 +1,7 @@
 
 import 'package:flutter/material.dart';
 
-import '../painters/ligne1_painter.dart';
+import '../painters/three_lignes_painter.dart';
 import '../state/mixer_simulation.dart';
 import '../models/equipment.dart';
 import '../widgets/equipment_details_sheet.dart';
@@ -15,102 +15,136 @@ class MixerScreen extends StatefulWidget {
 }
 
 class _MixerScreenState extends State<MixerScreen> {
-  late final MixerSimulation _simulation;
+  late final List<MixerSimulation> _simulations;
+  late final List<Equipment> _equipment;
 
-  final List<Equipment> _equipment = [
-    Equipment(
-      id: '1B401',
-      name: 'صومعة الرمل',
-      kind: EquipmentKind.silo,
-      bounds: Rect.fromLTWH(115, 60, 185, 380),
-      description: 'صومعة تخزين الرمل.',
-    ),
-    Equipment(
-      id: '1B102',
-      name: 'قمع التغذية العلوي',
-      kind: EquipmentKind.hopper,
-      bounds: Rect.fromLTWH(1012, 182, 174, 94),
-    ),
-    Equipment(
-      id: '1H120',
-      name: 'قمع المواد',
-      kind: EquipmentKind.hopper,
-      bounds: Rect.fromLTWH(1037, 333, 131, 128),
-    ),
-    Equipment(
-      id: '1B101',
-      name: 'قمع الرمل الأول',
-      kind: EquipmentKind.hopper,
-      bounds: Rect.fromLTWH(117, 618, 205, 131),
-    ),
-    Equipment(
-      id: '1B120',
-      name: 'قمع الرمل الثاني',
-      kind: EquipmentKind.hopper,
-      bounds: Rect.fromLTWH(487, 619, 133, 140),
-    ),
-    Equipment(
-      id: '1B103',
-      name: 'قمع التغذية الثالث',
-      kind: EquipmentKind.hopper,
-      bounds: Rect.fromLTWH(777, 620, 170, 107),
-    ),
-    Equipment(
-      id: 'V101',
-      name: 'صمام التحكم الأول',
-      kind: EquipmentKind.valve,
-      bounds: Rect.fromLTWH(830, 510, 55, 60),
-    ),
-    Equipment(
-      id: 'V102',
-      name: 'صمام الماء',
-      kind: EquipmentKind.valve,
-      bounds: Rect.fromLTWH(835, 730, 60, 60),
-      description: 'صمام فتح وإغلاق الماء.',
-    ),
-    Equipment(
-      id: 'V103',
-      name: 'صمام التحكم الثالث',
-      kind: EquipmentKind.valve,
-      bounds: Rect.fromLTWH(990, 435, 60, 60),
-    ),
-    Equipment(
-      id: '1R201',
-      name: 'الخلاط الرئيسي',
-      kind: EquipmentKind.mixer,
-      bounds: Rect.fromLTWH(130, 905, 402, 162),
-      description: 'الخلاط الرئيسي لعملية المزج.',
-    ),
-    Equipment(
-      id: 'CTRL01',
-      name: 'لوحة تشغيل الخلاط',
-      kind: EquipmentKind.panel,
-      bounds: Rect.fromLTWH(622, 853, 508, 237),
-      description: 'لوحة التحكم والتشغيل والإنذارات.',
-    ),
-    Equipment(
-      id: 'A301',
-      name: 'محرك الخلاط',
-      kind: EquipmentKind.motor,
-      bounds: Rect.fromLTWH(547, 1139, 60, 95),
-    ),
-    Equipment(
-      id: '1E201',
-      name: 'ميزان الوزن',
-      kind: EquipmentKind.meter,
-      bounds: Rect.fromLTWH(245, 1118, 183, 113),
-    ),
-  ];
+  static const double lineWidth = 1216;
+
+  List<Equipment> _createBaseEquipment() {
+    return [
+      Equipment(
+        id: '1B401',
+        name: 'صومعة الرمل',
+        kind: EquipmentKind.silo,
+        bounds: Rect.fromLTWH(115, 60, 185, 380),
+        description: 'صومعة تخزين الرمل.',
+      ),
+      Equipment(
+        id: '1B102',
+        name: 'قمع التغذية العلوي',
+        kind: EquipmentKind.hopper,
+        bounds: Rect.fromLTWH(1012, 182, 174, 94),
+      ),
+      Equipment(
+        id: '1H120',
+        name: 'قمع المواد',
+        kind: EquipmentKind.hopper,
+        bounds: Rect.fromLTWH(1037, 333, 131, 128),
+      ),
+      Equipment(
+        id: '1B101',
+        name: 'قمع الرمل الأول',
+        kind: EquipmentKind.hopper,
+        bounds: Rect.fromLTWH(117, 618, 205, 131),
+      ),
+      Equipment(
+        id: '1B120',
+        name: 'قمع الرمل الثاني',
+        kind: EquipmentKind.hopper,
+        bounds: Rect.fromLTWH(487, 619, 133, 140),
+      ),
+      Equipment(
+        id: '1B103',
+        name: 'قمع التغذية الثالث',
+        kind: EquipmentKind.hopper,
+        bounds: Rect.fromLTWH(777, 620, 170, 107),
+      ),
+      Equipment(
+        id: 'V101',
+        name: 'صمام التحكم الأول',
+        kind: EquipmentKind.valve,
+        bounds: Rect.fromLTWH(830, 510, 55, 60),
+      ),
+      Equipment(
+        id: 'V102',
+        name: 'صمام الماء',
+        kind: EquipmentKind.valve,
+        bounds: Rect.fromLTWH(835, 730, 60, 60),
+        description: 'صمام فتح وإغلاق الماء.',
+      ),
+      Equipment(
+        id: 'V103',
+        name: 'صمام التحكم الثالث',
+        kind: EquipmentKind.valve,
+        bounds: Rect.fromLTWH(990, 435, 60, 60),
+      ),
+      Equipment(
+        id: '1R201',
+        name: 'الخلاط الرئيسي',
+        kind: EquipmentKind.mixer,
+        bounds: Rect.fromLTWH(130, 905, 402, 162),
+        description: 'الخلاط الرئيسي لعملية المزج.',
+      ),
+      Equipment(
+        id: 'CTRL01',
+        name: 'لوحة تشغيل الخلاط',
+        kind: EquipmentKind.panel,
+        bounds: Rect.fromLTWH(622, 853, 508, 237),
+        description: 'لوحة التحكم والتشغيل والإنذارات.',
+      ),
+      Equipment(
+        id: 'A301',
+        name: 'محرك الخلاط',
+        kind: EquipmentKind.motor,
+        bounds: Rect.fromLTWH(547, 1139, 60, 95),
+      ),
+      Equipment(
+        id: '1E201',
+        name: 'ميزان الوزن',
+        kind: EquipmentKind.meter,
+        bounds: Rect.fromLTWH(245, 1118, 183, 113),
+      ),
+    ];
+  }
 
   @override
   void initState() {
     super.initState();
-    _simulation = MixerSimulation();
+
+    _simulations = [
+      MixerSimulation(),
+      MixerSimulation(),
+      MixerSimulation(),
+    ];
+
+    final baseEquipment = _createBaseEquipment();
+
+    _equipment = [];
+
+    for (int line = 1; line <= 3; line++) {
+      final offset = (line - 1) * lineWidth;
+
+      for (final item in baseEquipment) {
+        _equipment.add(
+          Equipment(
+            id: 'L$line-${item.id}',
+            name: item.name,
+            kind: item.kind,
+            bounds: item.bounds.shift(
+              Offset(offset, 0),
+            ),
+            description: 'Ligne $line - ${item.description}',
+          ),
+        );
+      }
+    }
   }
 
   @override
   void dispose() {
-    _simulation.dispose();
+    for (final simulation in _simulations) {
+      simulation.dispose();
+    }
     super.dispose();
   }
 
@@ -119,6 +153,12 @@ class _MixerScreenState extends State<MixerScreen> {
 
     for (final item in _equipment.reversed) {
       if (item.bounds.contains(position)) {
+        final lineNumber = int.parse(
+          item.id.substring(1, 2),
+        );
+
+        final simulation = _simulations[lineNumber - 1];
+
         showModalBottomSheet<void>(
           context: context,
           isScrollControlled: true,
@@ -126,13 +166,34 @@ class _MixerScreenState extends State<MixerScreen> {
           builder: (context) {
             return EquipmentDetailsSheet(
               equipment: item,
-              simulation: _simulation,
+              simulation: simulation,
             );
           },
         );
+
         return;
       }
     }
+  }
+
+  Widget _lineButton(int index) {
+    return Expanded(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 3),
+        child: ElevatedButton(
+          onPressed: () {
+            setState(() {
+              _simulations[index].toggleRun();
+            });
+          },
+          child: Text(
+            'Ligne ${index + 1}\n'
+            '${_simulations[index].running ? 'STOP' : 'START'}',
+            textAlign: TextAlign.center,
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -143,83 +204,45 @@ class _MixerScreenState extends State<MixerScreen> {
         child: Column(
           children: [
             AnimatedBuilder(
-              animation: _simulation,
+              animation: Listenable.merge(_simulations),
               builder: (context, child) {
                 return ScadaHeader(
-                  running: _simulation.running,
+                  running: _simulations.any(
+                    (simulation) => simulation.running,
+                  ),
                 );
               },
             ),
             Expanded(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final scale = [
-                    constraints.maxWidth / Ligne1Painter.w,
-                    constraints.maxHeight / Ligne1Painter.h,
-                  ].reduce((a, b) => a < b ? a : b);
-
-                  return Center(
-                    child: InteractiveViewer(
-                      minScale: 0.5,
-                      maxScale: 4.0,
-                      child: SizedBox(
-                        width: Ligne1Painter.w * scale,
-                        height: Ligne1Painter.h * scale,
-                        child: FittedBox(
-                          fit: BoxFit.fill,
-                          child: SizedBox(
-                            width: Ligne1Painter.w,
-                            height: Ligne1Painter.h,
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTapUp: _onDrawingTap,
-                              child: CustomPaint(
-                                size: const Size(
-                                  Ligne1Painter.w,
-                                  Ligne1Painter.h,
-                                ),
-                                painter: Ligne1Painter(
-                                  simulation: _simulation,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
+              child: InteractiveViewer(
+                minScale: 0.2,
+                maxScale: 3.0,
+                constrained: false,
+                boundaryMargin: const EdgeInsets.all(100),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTapUp: _onDrawingTap,
+                  child: CustomPaint(
+                    size: const Size(
+                      lineWidth * 3,
+                      1280,
                     ),
-                  );
-                },
+                    painter: ThreeLignesPainter(
+                      simulation1: _simulations[0],
+                      simulation2: _simulations[1],
+                      simulation3: _simulations[2],
+                    ),
+                  ),
+                ),
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(10),
+              padding: const EdgeInsets.all(6),
               child: Row(
                 children: [
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: _simulation.toggleRun,
-                      icon: Icon(
-                        _simulation.running
-                            ? Icons.stop
-                            : Icons.play_arrow,
-                      ),
-                      label: Text(
-                        _simulation.running ? 'STOP' : 'START',
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: _simulation.toggleValve,
-                      icon: const Icon(Icons.tune),
-                      label: Text(
-                        _simulation.valveOpen
-                            ? 'CLOSE VALVE'
-                            : 'OPEN VALVE',
-                      ),
-                    ),
-                  ),
+                  _lineButton(0),
+                  _lineButton(1),
+                  _lineButton(2),
                 ],
               ),
             ),
