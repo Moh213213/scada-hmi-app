@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import 'ligne1_painter.dart';
+import 'lower_process_painter.dart';
 import '../state/mixer_simulation.dart';
 
 class ThreeLignesPainter extends CustomPainter {
@@ -23,7 +24,10 @@ class ThreeLignesPainter extends CustomPainter {
 
   static const double lineWidth = Ligne1Painter.w;
   static const double w = lineWidth * 3;
-  static const double h = Ligne1Painter.h;
+
+  static const double upperHeight = Ligne1Painter.h;
+  static const double lowerHeight = LowerProcessPainter.h;
+  static const double h = upperHeight + lowerHeight;
 
   static const List<Color> lineColors = [
     Color(0xFF07551D),
@@ -92,6 +96,7 @@ class ThreeLignesPainter extends CustomPainter {
       simulation3,
     ];
 
+    // رسم الخطوط الثلاثة في الأعلى
     for (int i = 0; i < 3; i++) {
       canvas.save();
 
@@ -104,13 +109,29 @@ class ThreeLignesPainter extends CustomPainter {
 
       painter.paint(
         canvas,
-        const Size(lineWidth, h),
+        const Size(lineWidth, upperHeight),
       );
 
       canvas.restore();
 
       drawLineTitle(canvas, i);
     }
+
+    // رسم منطقة التشغيل المشتركة أسفل الخطوط الثلاثة
+    canvas.save();
+
+    canvas.translate(0, upperHeight);
+
+    final lowerPainter = LowerProcessPainter(
+      simulations: simulations,
+    );
+
+    lowerPainter.paint(
+      canvas,
+      const Size(w, lowerHeight),
+    );
+
+    canvas.restore();
   }
 
   @override
