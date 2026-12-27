@@ -20,6 +20,14 @@ class _MixerScreenState extends State<MixerScreen> {
 
   static const double lineWidth = 1216;
 
+  // منطقة زر M الأصفر داخل كل خط.
+  static const Rect _mButtonBounds = Rect.fromLTWH(
+    33,
+    466,
+    48,
+    42,
+  );
+
   List<Equipment> _createBaseEquipment() {
     return [
       Equipment(
@@ -152,6 +160,24 @@ class _MixerScreenState extends State<MixerScreen> {
   void _onDrawingTap(TapUpDetails details) {
     final position = details.localPosition;
 
+    // فحص أزرار M الثلاثة أولاً.
+    for (int i = 0; i < 3; i++) {
+      final offset = i * lineWidth;
+
+      final buttonBounds = _mButtonBounds.shift(
+        Offset(offset, 0),
+      );
+
+      if (buttonBounds.contains(position)) {
+        setState(() {
+          _simulations[i].toggleRun();
+        });
+
+        return;
+      }
+    }
+
+    // الضغط على المعدات لعرض تفاصيلها.
     for (final item in _equipment.reversed) {
       if (item.bounds.contains(position)) {
         final lineNumber = int.parse(
