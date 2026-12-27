@@ -145,6 +145,7 @@ class _MixerScreenState extends State<MixerScreen> {
     for (final simulation in _simulations) {
       simulation.dispose();
     }
+
     super.dispose();
   }
 
@@ -213,6 +214,7 @@ class _MixerScreenState extends State<MixerScreen> {
                 );
               },
             ),
+
             Expanded(
               child: InteractiveViewer(
                 minScale: 0.2,
@@ -225,7 +227,7 @@ class _MixerScreenState extends State<MixerScreen> {
                   child: CustomPaint(
                     size: const Size(
                       lineWidth * 3,
-                      1280,
+                      ThreeLignesPainter.h,
                     ),
                     painter: ThreeLignesPainter(
                       simulation1: _simulations[0],
@@ -236,6 +238,7 @@ class _MixerScreenState extends State<MixerScreen> {
                 ),
               ),
             ),
+
             Padding(
               padding: const EdgeInsets.all(6),
               child: Row(
