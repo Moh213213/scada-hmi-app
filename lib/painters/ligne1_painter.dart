@@ -1,5 +1,4 @@
 
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../state/mixer_simulation.dart';
 
@@ -347,6 +346,7 @@ class Ligne1Painter extends CustomPainter {
     double rw,
     double rh, {
     bool bluePanel = false,
+    double? whitePowderWeight,
   }) {
     rect(
       c,
@@ -427,7 +427,19 @@ class Ligne1Painter extends CustomPainter {
       sw: 1,
     );
 
-    txt(c, '◆◆  0.0 kg', x + 14, y + 64, 21);
+    final powderValue = whitePowderWeight == null
+        ? '0.0'
+        : whitePowderWeight.toStringAsFixed(1);
+
+    txt(
+      c,
+      whitePowderWeight == null
+          ? '◆◆  0.0 kg'
+          : '◆◆  $powderValue kg',
+      x + 14,
+      y + 64,
+      21,
+    );
 
     rect(
       c,
@@ -521,23 +533,23 @@ class Ligne1Painter extends CustomPainter {
       _p.style = PaintingStyle.fill;
     }
 
-    for (final p in [
-      Offset(174, 1035),
-      Offset(493, 1035),
-      Offset(335, 1052),
+    for (final point in [
+      const Offset(174, 1035),
+      const Offset(493, 1035),
+      const Offset(335, 1052),
     ]) {
       _p
         ..color = Colors.white
         ..style = PaintingStyle.fill;
 
-      c.drawCircle(p, 10, _p);
+      c.drawCircle(point, 10, _p);
 
       _p
         ..color = ink
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2;
 
-      c.drawCircle(p, 10, _p);
+      c.drawCircle(point, 10, _p);
       _p.style = PaintingStyle.fill;
     }
 
@@ -577,7 +589,6 @@ class Ligne1Painter extends CustomPainter {
     canvas.save();
     canvas.scale(size.width / w, size.height / h);
 
-    // Background color can be selected separately for each line.
     rect(canvas, 0, 0, w, h, backgroundColor);
     rect(
       canvas,
@@ -658,7 +669,16 @@ class Ligne1Painter extends CustomPainter {
     hopper(canvas, 1012, 182, 174, 94, '1B102', '0.0 kg');
     hopper(canvas, 1037, 333, 131, 128, '1H120', '0.0kg');
 
-    controller(canvas, 24, 456, 268, 143);
+    // Left pink unit: white powder weighing.
+    controller(
+      canvas,
+      24,
+      456,
+      268,
+      143,
+      whitePowderWeight: simulation.whitePowderWeight,
+    );
+
     controller(canvas, 326, 419, 205, 145);
     controller(canvas, 565, 419, 278, 184, bluePanel: true);
 
@@ -743,8 +763,17 @@ class Ligne1Painter extends CustomPainter {
       size: 16,
     );
 
+    // Water and temperature readings beside the mixer.
     rect(canvas, 382, 837, 145, 67, pink, stroke: ink, sw: 3);
-    txt(canvas, '💧 2.71 %', 390, 839, 25);
+
+    txt(
+      canvas,
+      '💧 ${simulation.waterPercent.toStringAsFixed(1)} %',
+      390,
+      839,
+      25,
+    );
+
     txt(
       canvas,
       '♨ ${simulation.mixerTemperature.toStringAsFixed(1)}°C',
