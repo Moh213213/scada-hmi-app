@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../state/mixer_simulation.dart';
 
 /// Shared lower process section for the three mixer lines.
-/// Reference width: 3648 pixels.
 class LowerProcessPainter extends CustomPainter {
   LowerProcessPainter({
     required this.simulations,
@@ -43,15 +42,17 @@ class LowerProcessPainter extends CustomPainter {
       p,
     );
 
-    p
-      ..color = border
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke;
+    if (stroke > 0 && border != Colors.transparent) {
+      p
+        ..color = border
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke;
 
-    c.drawRect(
-      Rect.fromLTWH(x, y, width, height),
-      p,
-    );
+      c.drawRect(
+        Rect.fromLTWH(x, y, width, height),
+        p,
+      );
+    }
 
     p.style = PaintingStyle.fill;
   }
@@ -93,7 +94,8 @@ class LowerProcessPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
 
-    final path = Path()..moveTo(points.first.dx, points.first.dy);
+    final path = Path()
+      ..moveTo(points.first.dx, points.first.dy);
 
     for (final point in points.skip(1)) {
       path.lineTo(point.dx, point.dy);
@@ -152,24 +154,46 @@ class LowerProcessPainter extends CustomPainter {
     rect(c, x + width / 2 - 70, y - 42, 140, 38, cyan);
     text(c, tag, x + width / 2 - 54, y - 35, size: 21);
 
-    rect(c, x + width / 2 - 105, y - 6, 210, 48,
-        const Color(0xFF18B9C9));
+    rect(
+      c,
+      x + width / 2 - 105,
+      y - 6,
+      210,
+      48,
+      const Color(0xFF18B9C9),
+    );
 
-    rect(c, x + width / 2 - 85, y + 2, 170, 30,
-        const Color(0xFF00A63A));
+    rect(
+      c,
+      x + width / 2 - 85,
+      y + 2,
+      170,
+      30,
+      const Color(0xFF00A63A),
+    );
 
     p.color = pink;
-    c.drawCircle(Offset(x + width / 2 + 85, y + 17), 18, p);
+    c.drawCircle(
+      Offset(x + width / 2 + 85, y + 17),
+      18,
+      p,
+    );
 
     p
       ..color = ink
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2;
 
-    c.drawCircle(Offset(x + width / 2 + 85, y + 17), 18, p);
+    c.drawCircle(
+      Offset(x + width / 2 + 85, y + 17),
+      18,
+      p,
+    );
+
     p.style = PaintingStyle.fill;
   }
 
+  // Dynamic level indicators for the three mixers.
   void mixerLevelPanel(Canvas c) {
     const labels = [
       'Niveau de commande melangeur 1',
@@ -178,18 +202,72 @@ class LowerProcessPainter extends CustomPainter {
     ];
 
     for (int i = 0; i < 3; i++) {
+      final sim = simulations[i];
+
+      // Maximum simulated material weight: 500 kg.
+      final weight = sim.sandWeight.clamp(0.0, 500.0);
+      final level = (weight / 500.0).clamp(0.0, 1.0);
+      final percentage = level * 100;
+
       final y = 160.0 + i * 39;
 
-      rect(c, 8, y, 620, 34, const Color(0xFFB8EFA7));
+      rect(
+        c,
+        8,
+        y,
+        620,
+        34,
+        const Color(0xFFB8EFA7),
+      );
 
-      text(c, labels[i], 18, y + 7, size: 19);
+      text(
+        c,
+        labels[i],
+        18,
+        y + 7,
+        size: 19,
+      );
 
-      digitalBox(c, 430, y + 1, '0', width: 55);
-      digitalBox(c, 492, y + 1, '0', width: 55);
+      // Material weight.
+      digitalBox(
+        c,
+        430,
+        y + 1,
+        weight.toStringAsFixed(1),
+        width: 55,
+      );
 
-      rect(c, 552, y + 1, 65, 32, const Color(0xFFE7F4E4));
+      // Filling percentage.
+      digitalBox(
+        c,
+        492,
+        y + 1,
+        '${percentage.toStringAsFixed(0)}%',
+        width: 55,
+      );
 
-      text(c, '✓', 569, y + 1, size: 26, color: green);
+      // Animated level bar.
+      rect(
+        c,
+        552,
+        y + 1,
+        65,
+        32,
+        const Color(0xFFE7F4E4),
+      );
+
+      rect(
+        c,
+        554,
+        y + 3,
+        61 * level,
+        28,
+        sim.running
+            ? green
+            : const Color(0xFF79B98A),
+        border: Colors.transparent,
+        stroke: 0,
+      );
     }
 
     const interlocks = [
@@ -201,18 +279,62 @@ class LowerProcessPainter extends CustomPainter {
     for (int i = 0; i < 3; i++) {
       final y = 286.0 + i * 38;
 
-      rect(c, 8, y, 620, 33, const Color(0xFFF0E8ED));
-      text(c, interlocks[i], 18, y + 7, size: 17);
+      rect(
+        c,
+        8,
+        y,
+        620,
+        33,
+        const Color(0xFFF0E8ED),
+      );
 
-      rect(c, 552, y + 1, 65, 31, const Color(0xFFE7F4E4));
-      text(c, '✓', 569, y + 1, size: 25, color: green);
+      text(
+        c,
+        interlocks[i],
+        18,
+        y + 7,
+        size: 17,
+      );
+
+      rect(
+        c,
+        552,
+        y + 1,
+        65,
+        31,
+        const Color(0xFFE7F4E4),
+      );
+
+      text(
+        c,
+        '✓',
+        569,
+        y + 1,
+        size: 25,
+        color: green,
+      );
     }
   }
 
   void alarmPanel(Canvas c) {
-    rect(c, 2780, 30, 850, 290, const Color(0xFF087DBB));
+    rect(
+      c,
+      2780,
+      30,
+      850,
+      290,
+      const Color(0xFF087DBB),
+    );
 
-    rect(c, 2788, 32, 65, 48, const Color(0xFFFFD72A));
+    rect(
+      c,
+      2788,
+      32,
+      65,
+      48,
+      const Color(0xFFFFD72A),
+    );
+
     text(c, 'M', 2807, 39, size: 28);
 
     digitalBox(c, 2860, 32, '0', width: 70);
@@ -220,9 +342,25 @@ class LowerProcessPainter extends CustomPainter {
     rect(c, 2940, 32, 65, 48, pink);
 
     rect(c, 3010, 32, 100, 48, Colors.red);
-    text(c, 'ACK', 3027, 40, size: 25, color: Colors.white);
 
-    rect(c, 3150, 32, 170, 42, const Color(0xFFF5EAF3));
+    text(
+      c,
+      'ACK',
+      3027,
+      40,
+      size: 25,
+      color: Colors.white,
+    );
+
+    rect(
+      c,
+      3150,
+      32,
+      170,
+      42,
+      const Color(0xFFF5EAF3),
+    );
+
     text(c, 'Code: SN01', 3160, 42, size: 18);
 
     const messages = [
@@ -236,13 +374,34 @@ class LowerProcessPainter extends CustomPainter {
     for (int i = 0; i < messages.length; i++) {
       final y = 105.0 + i * 39;
 
-      text(c, messages[i], 2788, y, size: 17, color: Colors.white);
+      text(
+        c,
+        messages[i],
+        2788,
+        y,
+        size: 17,
+        color: Colors.white,
+      );
 
-      rect(c, 3360, y - 2, 55, 30,
-          i < 3 ? const Color(0xFFE8F4E8) : Colors.red);
+      rect(
+        c,
+        3360,
+        y - 2,
+        55,
+        30,
+        i < 3
+            ? const Color(0xFFE8F4E8)
+            : Colors.red,
+      );
 
-      text(c, i < 3 ? '✓' : '✕', 3375, y - 1,
-          size: 23, color: i < 3 ? green : Colors.white);
+      text(
+        c,
+        i < 3 ? '✓' : '✕',
+        3375,
+        y - 1,
+        size: 23,
+        color: i < 3 ? green : Colors.white,
+      );
     }
   }
 
@@ -252,36 +411,80 @@ class LowerProcessPainter extends CustomPainter {
     text(c, '201F${index + 1}', x + 10, 255, size: 19);
     text(c, '202', x + 120, 255, size: 19);
 
-    rect(c, x + 12, 285, 165, 27, const Color(0xFFF7EAF4));
+    rect(
+      c,
+      x + 12,
+      285,
+      165,
+      27,
+      const Color(0xFFF7EAF4),
+    );
+
     text(c, '0.00 t', x + 45, 288, size: 20);
 
-    rect(c, x + 12, 318, 165, 25, const Color(0xFFF7EAF4));
+    rect(
+      c,
+      x + 12,
+      318,
+      165,
+      25,
+      const Color(0xFFF7EAF4),
+    );
+
     text(c, '0.0 %', x + 48, 320, size: 18);
   }
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.save();
-    canvas.scale(size.width / w, size.height / h);
 
-    rect(canvas, 0, 0, w, h, blue, border: ink, stroke: 4);
+    canvas.scale(
+      size.width / w,
+      size.height / h,
+    );
+
+    rect(
+      canvas,
+      0,
+      0,
+      w,
+      h,
+      blue,
+      border: ink,
+      stroke: 4,
+    );
 
     // Horizontal transport lines.
-    pipe(canvas, [
-      const Offset(250, 95),
-      const Offset(2390, 95),
-    ], color: const Color(0xFFE8DCE8), width: 16);
+    pipe(
+      canvas,
+      [
+        const Offset(250, 95),
+        const Offset(2390, 95),
+      ],
+      color: const Color(0xFFE8DCE8),
+      width: 16,
+    );
 
-    pipe(canvas, [
-      const Offset(250, 95),
-      const Offset(2390, 95),
-    ], color: ink, width: 3);
+    pipe(
+      canvas,
+      [
+        const Offset(250, 95),
+        const Offset(2390, 95),
+      ],
+      color: ink,
+      width: 3,
+    );
 
-    pipe(canvas, [
-      const Offset(700, 190),
-      const Offset(1650, 190),
-      const Offset(2350, 190),
-    ], color: const Color(0xFFE8DCE8), width: 13);
+    pipe(
+      canvas,
+      [
+        const Offset(700, 190),
+        const Offset(1650, 190),
+        const Offset(2350, 190),
+      ],
+      color: const Color(0xFFE8DCE8),
+      width: 13,
+    );
 
     // Conveyor junctions and values.
     for (int i = 0; i < 7; i++) {
@@ -290,13 +493,16 @@ class LowerProcessPainter extends CustomPainter {
       rect(canvas, x, 53, 65, 38, pink);
       text(canvas, '0', x + 22, 58, size: 22);
 
-      pipe(canvas, [
-        Offset(x + 32, 91),
-        Offset(x + 32, 95),
-      ]);
+      pipe(
+        canvas,
+        [
+          Offset(x + 32, 91),
+          Offset(x + 32, 95),
+        ],
+      );
     }
 
-    // Three mixer level and interlock panels.
+    // Three dynamic mixer level panels.
     mixerLevelPanel(canvas);
 
     // Dosing stations.
@@ -311,10 +517,15 @@ class LowerProcessPainter extends CustomPainter {
     for (int i = 0; i < 6; i++) {
       final x = 1140.0 + i * 260;
 
-      pipe(canvas, [
-        Offset(x, 190),
-        Offset(x, 250),
-      ], color: ink, width: 5);
+      pipe(
+        canvas,
+        [
+          Offset(x, 190),
+          Offset(x, 250),
+        ],
+        color: ink,
+        width: 5,
+      );
     }
 
     // Lower transport equipment.
@@ -323,15 +534,28 @@ class LowerProcessPainter extends CustomPainter {
     conveyor(canvas, 1810, 515, 470, '2P1F4');
     conveyor(canvas, 2390, 515, 470, '2P1F1');
 
-    // Small status indicators for each line.
+    // Status indicators for each line.
     for (int i = 0; i < 3; i++) {
       final sim = simulations[i];
       final x = 680.0 + i * 1050;
 
-      rect(canvas, x, 390, 230, 75, const Color(0xFF063E24));
+      rect(
+        canvas,
+        x,
+        390,
+        230,
+        75,
+        const Color(0xFF063E24),
+      );
 
-      text(canvas, 'Ligne ${i + 1}', x + 12, 395,
-          size: 22, color: Colors.white);
+      text(
+        canvas,
+        'Ligne ${i + 1}',
+        x + 12,
+        395,
+        size: 22,
+        color: Colors.white,
+      );
 
       text(
         canvas,
@@ -339,7 +563,9 @@ class LowerProcessPainter extends CustomPainter {
         x + 12,
         425,
         size: 20,
-        color: sim.running ? Colors.greenAccent : Colors.redAccent,
+        color: sim.running
+            ? Colors.greenAccent
+            : Colors.redAccent,
       );
     }
 
@@ -370,17 +596,27 @@ class LowerProcessPainter extends CustomPainter {
 
     text(canvas, '0.0S/OP', 3270, 386, size: 22);
 
-    pipe(canvas, [
-      const Offset(3325, 450),
-      const Offset(3325, 485),
-      const Offset(3500, 485),
-    ], color: const Color(0xFFE8DCE8), width: 12);
+    pipe(
+      canvas,
+      [
+        const Offset(3325, 450),
+        const Offset(3325, 485),
+        const Offset(3500, 485),
+      ],
+      color: const Color(0xFFE8DCE8),
+      width: 12,
+    );
 
-    pipe(canvas, [
-      const Offset(3325, 450),
-      const Offset(3325, 485),
-      const Offset(3500, 485),
-    ], color: ink, width: 3);
+    pipe(
+      canvas,
+      [
+        const Offset(3325, 450),
+        const Offset(3325, 485),
+        const Offset(3500, 485),
+      ],
+      color: ink,
+      width: 3,
+    );
 
     canvas.restore();
   }
