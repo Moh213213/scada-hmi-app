@@ -8,6 +8,7 @@ class MixerSimulation extends ChangeNotifier {
   bool _acknowledged = false;
 
   double _sandWeight = 0.0;
+  double _whitePowderWeight = 0.0;
   double _waterPercent = 4.0;
   double _mixerTemperature = 38.7;
 
@@ -21,6 +22,7 @@ class MixerSimulation extends ChangeNotifier {
   bool get acknowledged => _acknowledged;
 
   double get sandWeight => _sandWeight;
+  double get whitePowderWeight => _whitePowderWeight;
   double get waterPercent => _waterPercent;
   double get mixerTemperature => _mixerTemperature;
 
@@ -67,6 +69,11 @@ class MixerSimulation extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setWhitePowderWeight(double value) {
+    _whitePowderWeight = value.clamp(0, 9999).toDouble();
+    notifyListeners();
+  }
+
   void setTemperature(double value) {
     _mixerTemperature = value.clamp(-20, 150).toDouble();
     notifyListeners();
@@ -99,6 +106,11 @@ class MixerSimulation extends ChangeNotifier {
         _sandWeight += 2.5 * step;
       }
 
+      // Simulated white powder feeding.
+      if (_whitePowderWeight < 100) {
+        _whitePowderWeight += 1.0 * step;
+      }
+
       // Simulated mixer motor.
       _mixerSpeed = 1450;
       _motorCurrent = 12.5;
@@ -123,6 +135,8 @@ class MixerSimulation extends ChangeNotifier {
     }
 
     _sandWeight = _sandWeight.clamp(0, 9999).toDouble();
+    _whitePowderWeight =
+        _whitePowderWeight.clamp(0, 9999).toDouble();
     _waterPercent = _waterPercent.clamp(0, 100).toDouble();
     _mixerTemperature =
         _mixerTemperature.clamp(-20, 150).toDouble();
