@@ -193,7 +193,7 @@ class LowerProcessPainter extends CustomPainter {
     p.style = PaintingStyle.fill;
   }
 
-  // Dynamic level indicators for the three mixers.
+  // Dynamic sand level indicators for the three mixers.
   void mixerLevelPanel(Canvas c) {
     const labels = [
       'Niveau de commande melangeur 1',
@@ -204,7 +204,6 @@ class LowerProcessPainter extends CustomPainter {
     for (int i = 0; i < 3; i++) {
       final sim = simulations[i];
 
-      // Maximum simulated material weight: 500 kg.
       final weight = sim.sandWeight.clamp(0.0, 500.0);
       final level = (weight / 500.0).clamp(0.0, 1.0);
       final percentage = level * 100;
@@ -228,7 +227,6 @@ class LowerProcessPainter extends CustomPainter {
         size: 19,
       );
 
-      // Material weight.
       digitalBox(
         c,
         430,
@@ -237,7 +235,6 @@ class LowerProcessPainter extends CustomPainter {
         width: 55,
       );
 
-      // Filling percentage.
       digitalBox(
         c,
         492,
@@ -246,7 +243,6 @@ class LowerProcessPainter extends CustomPainter {
         width: 55,
       );
 
-      // Animated level bar.
       rect(
         c,
         552,
@@ -312,6 +308,144 @@ class LowerProcessPainter extends CustomPainter {
         y + 1,
         size: 25,
         color: green,
+      );
+    }
+  }
+
+  // Dynamic water and temperature panels for each mixer.
+  void waterTemperaturePanels(Canvas c) {
+    for (int i = 0; i < 3; i++) {
+      final sim = simulations[i];
+
+      final x = 650.0 + i * 710;
+      const y = 380.0;
+
+      final water = sim.waterPercent.clamp(0.0, 100.0).toDouble();
+      final waterLevel = water / 100.0;
+
+      final temperature =
+          sim.mixerTemperature.clamp(0.0, 100.0).toDouble();
+      final temperatureLevel = temperature / 100.0;
+
+      // Main panel.
+      rect(
+        c,
+        x,
+        y,
+        650,
+        88,
+        const Color(0xFF063E24),
+      );
+
+      // Mixer title.
+      text(
+        c,
+        'Ligne ${i + 1}',
+        x + 12,
+        y + 5,
+        size: 21,
+        color: Colors.white,
+      );
+
+      // Running status.
+      text(
+        c,
+        sim.running ? 'RUNNING' : 'STOPPED',
+        x + 500,
+        y + 6,
+        size: 19,
+        color: sim.running
+            ? Colors.greenAccent
+            : Colors.redAccent,
+      );
+
+      // Water value.
+      text(
+        c,
+        'Water',
+        x + 12,
+        y + 43,
+        size: 17,
+        color: Colors.white,
+      );
+
+      digitalBox(
+        c,
+        x + 100,
+        y + 37,
+        '${water.toStringAsFixed(1)}%',
+        width: 75,
+      );
+
+      // Water level bar.
+      rect(
+        c,
+        x + 185,
+        y + 44,
+        130,
+        19,
+        const Color(0xFFE7F4E4),
+      );
+
+      rect(
+        c,
+        x + 187,
+        y + 46,
+        126 * waterLevel,
+        15,
+        cyan,
+        border: Colors.transparent,
+        stroke: 0,
+      );
+
+      // Temperature value.
+      text(
+        c,
+        'Temp',
+        x + 330,
+        y + 43,
+        size: 17,
+        color: Colors.white,
+      );
+
+      digitalBox(
+        c,
+        x + 390,
+        y + 37,
+        '${temperature.toStringAsFixed(1)}',
+        width: 85,
+      );
+
+      text(
+        c,
+        '°C',
+        x + 480,
+        y + 44,
+        size: 17,
+        color: Colors.white,
+      );
+
+      // Temperature level bar.
+      rect(
+        c,
+        x + 520,
+        y + 44,
+        115,
+        19,
+        const Color(0xFFE7F4E4),
+      );
+
+      rect(
+        c,
+        x + 522,
+        y + 46,
+        111 * temperatureLevel,
+        15,
+        temperature >= 70
+            ? Colors.red
+            : Colors.orange,
+        border: Colors.transparent,
+        stroke: 0,
       );
     }
   }
@@ -528,46 +662,14 @@ class LowerProcessPainter extends CustomPainter {
       );
     }
 
+    // Dynamic water and temperature panels.
+    waterTemperaturePanels(canvas);
+
     // Lower transport equipment.
     conveyor(canvas, 650, 515, 470, '2P1F1');
     conveyor(canvas, 1230, 515, 470, '2P1F2');
     conveyor(canvas, 1810, 515, 470, '2P1F4');
     conveyor(canvas, 2390, 515, 470, '2P1F1');
-
-    // Status indicators for each line.
-    for (int i = 0; i < 3; i++) {
-      final sim = simulations[i];
-      final x = 680.0 + i * 1050;
-
-      rect(
-        canvas,
-        x,
-        390,
-        230,
-        75,
-        const Color(0xFF063E24),
-      );
-
-      text(
-        canvas,
-        'Ligne ${i + 1}',
-        x + 12,
-        395,
-        size: 22,
-        color: Colors.white,
-      );
-
-      text(
-        canvas,
-        sim.running ? 'RUNNING' : 'STOPPED',
-        x + 12,
-        425,
-        size: 20,
-        color: sim.running
-            ? Colors.greenAccent
-            : Colors.redAccent,
-      );
-    }
 
     // Alarm and command status panel.
     alarmPanel(canvas);
