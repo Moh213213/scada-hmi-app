@@ -197,6 +197,49 @@ class _MixerScreenState extends State<MixerScreen> {
     );
   }
 
+  Widget _functionKeyBar() {
+    return Container(
+      width: double.infinity,
+      color: const Color(0xFF17232B),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 5,
+        vertical: 5,
+      ),
+      child: Row(
+        children: List.generate(
+          12,
+          (index) {
+            return Expanded(
+              child: Container(
+                margin: const EdgeInsets.symmetric(
+                  horizontal: 1,
+                ),
+                padding: const EdgeInsets.symmetric(
+                  vertical: 7,
+                ),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEFE6EF),
+                  border: Border.all(
+                    color: const Color(0xFF8C7A8B),
+                  ),
+                ),
+                child: Text(
+                  'F${index + 1}',
+                  style: const TextStyle(
+                    fontSize: 10,
+                    color: Colors.black,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -249,6 +292,8 @@ class _MixerScreenState extends State<MixerScreen> {
                 ],
               ),
             ),
+
+            _functionKeyBar(),
           ],
         ),
       ),
