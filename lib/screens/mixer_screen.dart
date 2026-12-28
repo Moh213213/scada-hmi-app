@@ -19,8 +19,6 @@ class _MixerScreenState extends State<MixerScreen> {
   late final List<Equipment> _equipment;
 
   static const double lineWidth = 1216;
-
-  // ارتفاع منطقة الخطوط الثلاثة قبل المنطقة السفلية.
   static const double lowerProcessTop = 1280;
 
   static const Rect _mButtonBounds = Rect.fromLTWH(
@@ -128,7 +126,6 @@ class _MixerScreenState extends State<MixerScreen> {
     ];
 
     final baseEquipment = _createBaseEquipment();
-
     _equipment = [];
 
     for (int line = 1; line <= 3; line++) {
@@ -159,7 +156,6 @@ class _MixerScreenState extends State<MixerScreen> {
     super.dispose();
   }
 
-  // استقبال النقرات في المنطقة السفلية.
   bool _handleLowerProcessTap(Offset position) {
     final lowerY = position.dy - lowerProcessTop;
 
@@ -183,7 +179,8 @@ class _MixerScreenState extends State<MixerScreen> {
     }
 
     // صمام مخرج الصومعة.
-    if ((position - Offset(895, lowerProcessTop + 390)).distance <= 30) {
+    // تم تصحيح الإحداثية لتطابق مكان الصمام المرسوم.
+    if ((position - Offset(800, lowerProcessTop + 390)).distance <= 30) {
       setState(() {
         if (sim.conveyorEmergencyStopped) {
           sim.releaseConveyorStop();
@@ -289,7 +286,6 @@ class _MixerScreenState extends State<MixerScreen> {
   void _onDrawingTap(TapUpDetails details) {
     final position = details.localPosition;
 
-    // أولاً: التحكم في المنطقة السفلية.
     if (_handleLowerProcessTap(position)) {
       return;
     }
@@ -297,7 +293,6 @@ class _MixerScreenState extends State<MixerScreen> {
     // أزرار M الثلاثة.
     for (int i = 0; i < 3; i++) {
       final offset = i * lineWidth;
-
       final buttonBounds = _mButtonBounds.shift(
         Offset(offset, 0),
       );
@@ -417,7 +412,6 @@ class _MixerScreenState extends State<MixerScreen> {
                 );
               },
             ),
-
             Expanded(
               child: InteractiveViewer(
                 minScale: 0.2,
@@ -441,7 +435,6 @@ class _MixerScreenState extends State<MixerScreen> {
                 ),
               ),
             ),
-
             Padding(
               padding: const EdgeInsets.all(6),
               child: Row(
@@ -452,7 +445,6 @@ class _MixerScreenState extends State<MixerScreen> {
                 ],
               ),
             ),
-
             _functionKeyBar(),
           ],
         ),
