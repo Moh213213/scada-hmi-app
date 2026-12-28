@@ -680,13 +680,17 @@ class Ligne1Painter extends CustomPainter {
       sw: 3,
     );
 
+    // مفتاح الكهرباء I:
+    // أخضر عند توصيل الكهرباء، وأزرق عند فصلها.
     rect(
       canvas,
       32,
       44,
       52,
       49,
-      const Color(0xFF173FC5),
+      simulation.powerOn
+          ? Colors.green
+          : const Color(0xFF173FC5),
       stroke: ink,
       sw: 2,
     );
