@@ -23,6 +23,9 @@ enum SandDestination {
 }
 
 class MixerSimulation extends ChangeNotifier {
+  // الكهرباء المستقلة لكل خط.
+  bool _powerOn = false;
+
   bool _running = false;
   bool _valveOpen = false;
   bool _acknowledged = false;
@@ -51,6 +54,24 @@ class MixerSimulation extends ChangeNotifier {
 
   _CycleStage _stage = _CycleStage.waterFirst;
   Timer? _timer;
+
+  // حالة الكهرباء.
+  bool get powerOn => _powerOn;
+
+  // تشغيل وإيقاف كهرباء هذا الخط فقط.
+  void togglePower() {
+    _powerOn = !_powerOn;
+
+    // عند فصل الكهرباء يتوقف الخلاط.
+    if (!_powerOn) {
+      _running = false;
+      _mixerSpeed = 0;
+      _motorCurrent = 0;
+      _updateTimer();
+    }
+
+    notifyListeners();
+  }
 
   bool get running => _running;
   bool get valveOpen => _valveOpen;
@@ -116,8 +137,10 @@ class MixerSimulation extends ChangeNotifier {
 
   bool get cycleComplete => _stage == _CycleStage.complete;
 
-  // زر M الأصفر: بدء الدورة أو إيقافها مؤقتًا.
+  // زر M: لا يعمل دون كهرباء الخط.
   void toggleRun() {
+    if (!_powerOn) return;
+
     if (_stage == _CycleStage.complete) {
       _resetCycle();
     }
@@ -137,6 +160,8 @@ class MixerSimulation extends ChangeNotifier {
 
   // فتح وإغلاق الصمام الأصلي.
   void toggleValve() {
+    if (!_powerOn) return;
+
     _valveOpen = !_valveOpen;
     _updateTimer();
     notifyListeners();
@@ -187,7 +212,7 @@ class MixerSimulation extends ChangeNotifier {
     notifyListeners();
   }
 
-  // زر الإيقاف العام: يوقف جميع السيور ويغلق مسارات التغذية.
+  // زر الإيقاف العام للسيور.
   void stopAllConveyors() {
     _conveyorEmergencyStopped = true;
 
@@ -201,7 +226,7 @@ class MixerSimulation extends ChangeNotifier {
     notifyListeners();
   }
 
-  // إعادة السماح بتشغيل السيور بعد الإيقاف العام.
+  // إعادة السماح بتشغيل السيور.
   void releaseConveyorStop() {
     _conveyorEmergencyStopped = false;
     notifyListeners();
@@ -268,7 +293,7 @@ class MixerSimulation extends ChangeNotifier {
   }
 
   void _simulate() {
-    if (!_running) return;
+    if (!_running || !_powerOn) return;
 
     const double step = 0.5;
 
