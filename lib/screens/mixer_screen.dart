@@ -20,7 +20,9 @@ class _MixerScreenState extends State<MixerScreen> {
 
   static const double lineWidth = 1216;
 
-  // منطقة زر M الأصفر داخل كل خط.
+  // ارتفاع منطقة الخطوط الثلاثة قبل المنطقة السفلية.
+  static const double lowerProcessTop = 1280;
+
   static const Rect _mButtonBounds = Rect.fromLTWH(
     33,
     466,
@@ -157,10 +159,142 @@ class _MixerScreenState extends State<MixerScreen> {
     super.dispose();
   }
 
+  // استقبال النقرات في المنطقة السفلية.
+  bool _handleLowerProcessTap(Offset position) {
+    final lowerY = position.dy - lowerProcessTop;
+
+    if (lowerY < 0 || lowerY > 608) {
+      return false;
+    }
+
+    final sim = _simulations[0];
+
+    // زر الإيقاف العام.
+    if ((position - Offset(600, lowerProcessTop + 355)).distance <= 32) {
+      setState(() {
+        if (sim.conveyorEmergencyStopped) {
+          sim.releaseConveyorStop();
+        } else {
+          sim.stopAllConveyors();
+        }
+      });
+
+      return true;
+    }
+
+    // صمام مخرج الصومعة.
+    if ((position - Offset(895, lowerProcessTop + 390)).distance <= 30) {
+      setState(() {
+        if (sim.conveyorEmergencyStopped) {
+          sim.releaseConveyorStop();
+        }
+        sim.toggleSandDischarge();
+      });
+
+      return true;
+    }
+
+    // السير الصغير الخارج من الصومعة.
+    if (position.dx >= 800 &&
+        position.dx <= 1010 &&
+        lowerY >= 375 &&
+        lowerY <= 415) {
+      setState(() {
+        if (sim.conveyorEmergencyStopped) {
+          return;
+        }
+        sim.toggleSmallConveyor();
+      });
+
+      return true;
+    }
+
+    // السير رقم 4.
+    if (position.dx >= 1015 &&
+        position.dx <= 1420 &&
+        lowerY >= 375 &&
+        lowerY <= 415) {
+      setState(() {
+        if (sim.conveyorEmergencyStopped) {
+          return;
+        }
+        sim.toggleConveyor4();
+      });
+
+      return true;
+    }
+
+    // السير الطويل.
+    if (position.dx >= 1425 &&
+        position.dx <= 2940 &&
+        lowerY >= 375 &&
+        lowerY <= 415) {
+      setState(() {
+        if (sim.conveyorEmergencyStopped) {
+          return;
+        }
+        sim.toggleLongConveyor();
+      });
+
+      return true;
+    }
+
+    // اختيار وجهة الرمل: PP1.
+    if ((position - Offset(1150, lowerProcessTop + 454)).distance <= 35) {
+      setState(() {
+        if (!sim.conveyorEmergencyStopped) {
+          sim.selectSandDestination(SandDestination.pp1);
+        }
+      });
+
+      return true;
+    }
+
+    // اختيار وجهة الرمل: PP2.
+    if ((position - Offset(1730, lowerProcessTop + 454)).distance <= 35) {
+      setState(() {
+        if (!sim.conveyorEmergencyStopped) {
+          sim.selectSandDestination(SandDestination.pp2);
+        }
+      });
+
+      return true;
+    }
+
+    // اختيار وجهة الرمل: PM3.
+    if ((position - Offset(2310, lowerProcessTop + 454)).distance <= 35) {
+      setState(() {
+        if (!sim.conveyorEmergencyStopped) {
+          sim.selectSandDestination(SandDestination.pm3);
+        }
+      });
+
+      return true;
+    }
+
+    // اختيار وجهة الرمل: GP4.
+    if ((position - Offset(2890, lowerProcessTop + 454)).distance <= 35) {
+      setState(() {
+        if (!sim.conveyorEmergencyStopped) {
+          sim.selectSandDestination(SandDestination.gp4);
+        }
+      });
+
+      return true;
+    }
+
+    return false;
+  }
+
   void _onDrawingTap(TapUpDetails details) {
     final position = details.localPosition;
 
-    // فحص أزرار M الثلاثة أولاً.
+    // أولاً: التحكم في المنطقة السفلية.
+    if (_handleLowerProcessTap(position)) {
+      return;
+    }
+
+    // أزرار M الثلاثة.
     for (int i = 0; i < 3; i++) {
       final offset = i * lineWidth;
 
