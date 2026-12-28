@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../painters/three_lignes_painter.dart';
 import '../state/mixer_simulation.dart';
@@ -21,6 +22,15 @@ class _MixerScreenState extends State<MixerScreen> {
   static const double lineWidth = 1216;
   static const double lowerProcessTop = 1280;
 
+  // مفاتيح الكهرباء I الثلاثة.
+  static const Rect _iButtonBounds = Rect.fromLTWH(
+    24,
+    36,
+    68,
+    65,
+  );
+
+  // أزرار تشغيل الخلاطات M.
   static const Rect _mButtonBounds = Rect.fromLTWH(
     33,
     466,
@@ -119,6 +129,11 @@ class _MixerScreenState extends State<MixerScreen> {
   void initState() {
     super.initState();
 
+    // إخفاء أشرطة النظام السوداء.
+    SystemChrome.setEnabledSystemUIMode(
+      SystemUiMode.immersiveSticky,
+    );
+
     _simulations = [
       MixerSimulation(),
       MixerSimulation(),
@@ -153,6 +168,10 @@ class _MixerScreenState extends State<MixerScreen> {
       simulation.dispose();
     }
 
+    SystemChrome.setEnabledSystemUIMode(
+      SystemUiMode.edgeToEdge,
+    );
+
     super.dispose();
   }
 
@@ -179,7 +198,6 @@ class _MixerScreenState extends State<MixerScreen> {
     }
 
     // صمام مخرج الصومعة.
-    // تم تصحيح الإحداثية لتطابق مكان الصمام المرسوم.
     if ((position - Offset(800, lowerProcessTop + 390)).distance <= 30) {
       setState(() {
         if (sim.conveyorEmergencyStopped) {
@@ -290,9 +308,27 @@ class _MixerScreenState extends State<MixerScreen> {
       return;
     }
 
-    // أزرار M الثلاثة.
+    // مفاتيح الكهرباء I: كل مفتاح يتحكم في خط مستقل.
     for (int i = 0; i < 3; i++) {
       final offset = i * lineWidth;
+
+      final buttonBounds = _iButtonBounds.shift(
+        Offset(offset, 0),
+      );
+
+      if (buttonBounds.contains(position)) {
+        setState(() {
+          _simulations[i].togglePower();
+        });
+
+        return;
+      }
+    }
+
+    // أزرار تشغيل الخلاطات M الثلاثة.
+    for (int i = 0; i < 3; i++) {
+      final offset = i * lineWidth;
+
       final buttonBounds = _mButtonBounds.shift(
         Offset(offset, 0),
       );
@@ -399,55 +435,53 @@ class _MixerScreenState extends State<MixerScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFF111820),
-      body: SafeArea(
-        child: Column(
-          children: [
-            AnimatedBuilder(
-              animation: Listenable.merge(_simulations),
-              builder: (context, child) {
-                return ScadaHeader(
-                  running: _simulations.any(
-                    (simulation) => simulation.running,
+      body: Column(
+        children: [
+          AnimatedBuilder(
+            animation: Listenable.merge(_simulations),
+            builder: (context, child) {
+              return ScadaHeader(
+                running: _simulations.any(
+                  (simulation) => simulation.running,
+                ),
+              );
+            },
+          ),
+          Expanded(
+            child: InteractiveViewer(
+              minScale: 0.2,
+              maxScale: 3.0,
+              constrained: false,
+              boundaryMargin: const EdgeInsets.all(100),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapUp: _onDrawingTap,
+                child: CustomPaint(
+                  size: const Size(
+                    lineWidth * 3,
+                    ThreeLignesPainter.h,
                   ),
-                );
-              },
-            ),
-            Expanded(
-              child: InteractiveViewer(
-                minScale: 0.2,
-                maxScale: 3.0,
-                constrained: false,
-                boundaryMargin: const EdgeInsets.all(100),
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTapUp: _onDrawingTap,
-                  child: CustomPaint(
-                    size: const Size(
-                      lineWidth * 3,
-                      ThreeLignesPainter.h,
-                    ),
-                    painter: ThreeLignesPainter(
-                      simulation1: _simulations[0],
-                      simulation2: _simulations[1],
-                      simulation3: _simulations[2],
-                    ),
+                  painter: ThreeLignesPainter(
+                    simulation1: _simulations[0],
+                    simulation2: _simulations[1],
+                    simulation3: _simulations[2],
                   ),
                 ),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.all(6),
-              child: Row(
-                children: [
-                  _lineButton(0),
-                  _lineButton(1),
-                  _lineButton(2),
-                ],
-              ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(6),
+            child: Row(
+              children: [
+                _lineButton(0),
+                _lineButton(1),
+                _lineButton(2),
+              ],
             ),
-            _functionKeyBar(),
-          ],
-        ),
+          ),
+          _functionKeyBar(),
+        ],
       ),
     );
   }
