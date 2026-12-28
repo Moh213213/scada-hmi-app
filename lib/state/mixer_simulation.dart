@@ -13,6 +13,15 @@ enum _CycleStage {
   complete,
 }
 
+/// وجهة الرمل المختارة.
+enum SandDestination {
+  none,
+  pp1,
+  pp2,
+  pm3,
+  gp4,
+}
+
 class MixerSimulation extends ChangeNotifier {
   bool _running = false;
   bool _valveOpen = false;
@@ -30,6 +39,15 @@ class MixerSimulation extends ChangeNotifier {
   double _mixer1LoadKg = 0.0;
   double _mixer1LevelPercent = 0.0;
   double _mixer2WeightKg = 0.0;
+
+  // تحكم منظومة نقل الرمل.
+  bool _sandDischargeOpen = false;
+  bool _smallConveyorRunning = false;
+  bool _conveyor4Running = false;
+  bool _longConveyorRunning = false;
+  bool _conveyorEmergencyStopped = false;
+
+  SandDestination _sandDestination = SandDestination.none;
 
   _CycleStage _stage = _CycleStage.waterFirst;
   Timer? _timer;
@@ -50,6 +68,30 @@ class MixerSimulation extends ChangeNotifier {
   double get mixer1LoadKg => _mixer1LoadKg;
   double get mixer1LevelPercent => _mixer1LevelPercent;
   double get mixer2WeightKg => _mixer2WeightKg;
+
+  // حالات السيور والصومعة.
+  bool get sandDischargeOpen => _sandDischargeOpen;
+  bool get smallConveyorRunning => _smallConveyorRunning;
+  bool get conveyor4Running => _conveyor4Running;
+  bool get longConveyorRunning => _longConveyorRunning;
+
+  bool get conveyorEmergencyStopped => _conveyorEmergencyStopped;
+
+  SandDestination get sandDestination => _sandDestination;
+
+  // هل الرمل يتحرك فعليًا على السير الطويل؟
+  bool get sandMovingOnLongConveyor {
+    return !_conveyorEmergencyStopped &&
+        _sandDischargeOpen &&
+        _smallConveyorRunning &&
+        _conveyor4Running &&
+        _longConveyorRunning;
+  }
+
+  // هل تم اختيار وجهة للرمل؟
+  bool get hasSandDestination {
+    return _sandDestination != SandDestination.none;
+  }
 
   String get cycleStage {
     switch (_stage) {
@@ -93,9 +135,75 @@ class MixerSimulation extends ChangeNotifier {
     notifyListeners();
   }
 
+  // فتح وإغلاق الصمام الأصلي.
   void toggleValve() {
     _valveOpen = !_valveOpen;
     _updateTimer();
+    notifyListeners();
+  }
+
+  // فتح أو إغلاق مخرج الصومعة.
+  void toggleSandDischarge() {
+    if (_conveyorEmergencyStopped) return;
+
+    _sandDischargeOpen = !_sandDischargeOpen;
+    notifyListeners();
+  }
+
+  // تشغيل أو إيقاف السير الصغير.
+  void toggleSmallConveyor() {
+    if (_conveyorEmergencyStopped) return;
+
+    _smallConveyorRunning = !_smallConveyorRunning;
+    notifyListeners();
+  }
+
+  // تشغيل أو إيقاف السير رقم 4.
+  void toggleConveyor4() {
+    if (_conveyorEmergencyStopped) return;
+
+    _conveyor4Running = !_conveyor4Running;
+    notifyListeners();
+  }
+
+  // تشغيل أو إيقاف السير الطويل.
+  void toggleLongConveyor() {
+    if (_conveyorEmergencyStopped) return;
+
+    _longConveyorRunning = !_longConveyorRunning;
+    notifyListeners();
+  }
+
+  // اختيار وجهة واحدة فقط للرمل.
+  void selectSandDestination(SandDestination destination) {
+    if (_conveyorEmergencyStopped) return;
+
+    if (_sandDestination == destination) {
+      _sandDestination = SandDestination.none;
+    } else {
+      _sandDestination = destination;
+    }
+
+    notifyListeners();
+  }
+
+  // زر الإيقاف العام: يوقف جميع السيور ويغلق مسارات التغذية.
+  void stopAllConveyors() {
+    _conveyorEmergencyStopped = true;
+
+    _sandDischargeOpen = false;
+    _smallConveyorRunning = false;
+    _conveyor4Running = false;
+    _longConveyorRunning = false;
+
+    _sandDestination = SandDestination.none;
+
+    notifyListeners();
+  }
+
+  // إعادة السماح بتشغيل السيور بعد الإيقاف العام.
+  void releaseConveyorStop() {
+    _conveyorEmergencyStopped = false;
     notifyListeners();
   }
 
@@ -169,7 +277,6 @@ class MixerSimulation extends ChangeNotifier {
     _mixerTemperature += 0.15 * step;
 
     switch (_stage) {
-      // الدفعة الأولى من الماء: 50 لترًا.
       case _CycleStage.waterFirst:
         _waterLiters += 5.0 * step;
         if (_waterLiters >= 50) {
@@ -178,7 +285,6 @@ class MixerSimulation extends ChangeNotifier {
         }
         break;
 
-      // الدفعة الثانية من الماء: 50 لترًا إضافية.
       case _CycleStage.waterSecond:
         _waterLiters += 5.0 * step;
         if (_waterLiters >= 100) {
@@ -187,7 +293,6 @@ class MixerSimulation extends ChangeNotifier {
         }
         break;
 
-      // الدفعة الأولى من المسحوق الأبيض: 15 كغ.
       case _CycleStage.powderFirst:
         _whitePowderWeight += 1.5 * step;
         if (_whitePowderWeight >= 15) {
@@ -196,7 +301,6 @@ class MixerSimulation extends ChangeNotifier {
         }
         break;
 
-      // الدفعة الثانية من المسحوق الأبيض: 15 كغ إضافية.
       case _CycleStage.powderSecond:
         _whitePowderWeight += 1.5 * step;
         if (_whitePowderWeight >= 30) {
@@ -205,7 +309,6 @@ class MixerSimulation extends ChangeNotifier {
         }
         break;
 
-      // الرمل: 2870 كغ.
       case _CycleStage.sand:
         _sandWeight += 100.0 * step;
         if (_sandWeight >= 2870) {
@@ -214,7 +317,6 @@ class MixerSimulation extends ChangeNotifier {
         }
         break;
 
-      // امتلاء الخلاط رقم 1 إلى النصف بحمولة 3000 كغ.
       case _CycleStage.mixer1:
         _mixer1LoadKg += 100.0 * step;
 
@@ -228,7 +330,6 @@ class MixerSimulation extends ChangeNotifier {
         }
         break;
 
-      // نقل الحمولة نفسها إلى الخلاط رقم 2.
       case _CycleStage.transferToMixer2:
         _mixer2WeightKg += 100.0 * step;
         _mixer1LoadKg -= 100.0 * step;
@@ -257,7 +358,6 @@ class MixerSimulation extends ChangeNotifier {
         break;
     }
 
-    // الماء يعرض حاليًا من 0 إلى 100 لتر.
     _waterPercent = _waterLiters.clamp(0, 100).toDouble();
 
     _mixerTemperature =
