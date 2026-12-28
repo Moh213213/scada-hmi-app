@@ -77,7 +77,7 @@ class LowerProcessPainter extends CustomPainter {
 
   void digital(Canvas c, double x, double y, String value,
       {double width = 65, double height = 31}) {
-    rect(c, x, y, width, height, pale, stroke: ink,);
+    rect(c, x, y, width, height, pale, border: ink);
     text(c, value, x + 7, y + 4, size: 17);
   }
 
@@ -152,7 +152,7 @@ class LowerProcessPainter extends CustomPainter {
 
   void scaleUnit(Canvas c, double x, double y, String tag,
       String weight, String percent) {
-    rect(c, x, y, 205, 126, pink, stroke: ink, stroke: 3);
+    rect(c, x, y, 205, 126, pink, border: ink, stroke: 3);
 
     rect(c, x + 9, y + 8, 187, 27, const Color(0xFFEADBE8));
     text(c, tag, x + 18, y + 10, size: 19);
@@ -173,8 +173,7 @@ class LowerProcessPainter extends CustomPainter {
 
   void station(Canvas c, double x, String label,
       {bool demand = true, bool greenLamp = false}) {
-    // Separate conveyor section.
-    rect(c, x, 468, 555, 18, const Color(0xFF17191C), stroke: ink);
+    rect(c, x, 468, 555, 18, const Color(0xFF17191C), border: ink);
 
     for (double i = 8; i < 550; i += 27) {
       pipe(c, [
@@ -183,20 +182,18 @@ class LowerProcessPainter extends CustomPainter {
       ], color: const Color(0xFF7E8A90), width: 2);
     }
 
-    // Pink independent station frame.
     rect(c, x + 205, 422, 350, 65,
-        const Color(0xFF16AFC0), stroke: ink, stroke: 3);
-    rect(c, x + 225, 430, 255, 48, pink, stroke: ink, stroke: 2);
+        const Color(0xFF16AFC0), border: ink, stroke: 3);
+    rect(c, x + 225, 430, 255, 48, pink, border: ink, stroke: 2);
 
-    // Station name above its own frame.
-    rect(c, x + 95, 410, 105, 36, cyan, stroke: ink, stroke: 2);
+    rect(c, x + 95, 410, 105, 36, cyan, border: ink, stroke: 2);
     text(c, label, x + 108, 415, size: 22);
 
     if (demand) {
-      rect(c, x + 245, 439, 180, 29, green, stroke: ink, stroke: 2);
+      rect(c, x + 245, 439, 180, 29, green, border: ink, stroke: 2);
       text(c, 'demande', x + 270, 442, size: 20);
     } else {
-      rect(c, x + 245, 439, 180, 29, pink, stroke: ink, stroke: 2);
+      rect(c, x + 245, 439, 180, 29, pink, border: ink, stroke: 2);
       text(c, 'commande', x + 265, 442, size: 17);
     }
 
@@ -216,7 +213,6 @@ class LowerProcessPainter extends CustomPainter {
       c.drawCircle(Offset(x + 500, 454), 9, p);
     }
 
-    // Four red acknowledgement indicators.
     if (label == 'GP (4)') {
       for (int i = 0; i < 4; i++) {
         rect(c, x + 5 + i * 72, 390, 65, 28, Colors.red);
@@ -260,7 +256,7 @@ class LowerProcessPainter extends CustomPainter {
   }
 
   void alarmPanel(Canvas c) {
-    rect(c, 2945, 25, 680, 190, pale, stroke: ink, stroke: 3);
+    rect(c, 2945, 25, 680, 190, pale, border: ink, stroke: 3);
 
     final messages = [
       'tension de commande sable prepare',
@@ -273,7 +269,7 @@ class LowerProcessPainter extends CustomPainter {
     for (int i = 0; i < messages.length; i++) {
       final y = 34.0 + i * 35;
       text(c, messages[i], 2960, y, size: 16);
-      digital(c, 3400, y - 2, i < 3 ? '0' : '0', width: 45);
+      digital(c, 3400, y - 2, '0', width: 45);
       rect(c, 3450, y - 2, 55, 30,
           i < 3 ? const Color(0xFFE5F0E5) : Colors.red);
       text(c, i < 3 ? '✓' : 'X', 3465, y, size: 21,
@@ -353,27 +349,21 @@ class LowerProcessPainter extends CustomPainter {
     canvas.save();
     canvas.scale(size.width / w, size.height / h);
 
-    rect(canvas, 0, 0, w, h, bg, stroke: ink,);
+    rect(canvas, 0, 0, w, h, bg, border: ink);
 
-    // Upper process pipework and instruments.
     topPipes(canvas);
-
-    // Left interlock and compressed-air panel.
     interlockPanel(canvas);
 
-    // Four independent weighing units.
     scaleUnit(canvas, 1050, 205, 'B321', '1483 kg', '44 %');
     scaleUnit(canvas, 1320, 205, 'B322', '1769 kg', '88 %');
     scaleUnit(canvas, 1810, 205, 'B311', '7887 kg', '59 %');
     scaleUnit(canvas, 2580, 205, 'B312', '2344 kg', '59 %');
 
-    // Four physically separate lower process stations.
     station(canvas, 650, 'PP (1)', demand: true);
     station(canvas, 1230, 'PP (2)', demand: true);
     station(canvas, 1810, 'PM (3)', demand: false);
     station(canvas, 2390, 'GP (4)', demand: false, greenLamp: true);
 
-    // Connections from scales to their respective process units.
     for (final x in [1150.0, 1420.0, 1910.0, 2680.0]) {
       pipe(canvas, [
         Offset(x, 331),
@@ -384,11 +374,8 @@ class LowerProcessPainter extends CustomPainter {
       valve(canvas, x, 365);
     }
 
-    // Alarm and command area on the right.
     alarmPanel(canvas);
     dischargeHopper(canvas);
-
-    // Original-style function key strip.
     functionKeys(canvas);
 
     canvas.restore();
