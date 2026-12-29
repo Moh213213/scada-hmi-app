@@ -1,4 +1,4 @@
-
+Écriture
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 
@@ -40,7 +40,7 @@ class MixerSimulation extends ChangeNotifier {
   double _mixer1LevelPercent = 0;
   double _mixer2WeightKg = 0;
 
-  // كمية الرمل التي وصلت إلى الصومعة.
+  // كمية الرمل الموجودة داخل الصومعة.
   double _siloSandKg = 0;
 
   // منظومة نقل الرمل.
@@ -53,7 +53,9 @@ class MixerSimulation extends ChangeNotifier {
   SandDestination _sandDestination = SandDestination.none;
 
   _CycleStage _stage = _CycleStage.waterFirst;
+
   Timer? _timer;
+  Timer? _conveyorTimer;
 
   bool get powerOn => _powerOn;
   bool get running => _running;
@@ -74,7 +76,6 @@ class MixerSimulation extends ChangeNotifier {
   double get mixer2WeightKg => _mixer2WeightKg;
 
   double get siloSandKg => _siloSandKg;
-
   bool get siloHasSand => _siloSandKg > 0;
 
   bool get sandDischargeOpen => _sandDischargeOpen;
@@ -91,6 +92,7 @@ class MixerSimulation extends ChangeNotifier {
   bool get hasSandDestination =>
       _sandDestination != SandDestination.none;
 
+  // السير الطويل ينقل الرمل فقط إذا كانت جميع المراحل تعمل.
   bool get sandMovingOnLongConveyor {
     return !_conveyorEmergencyStopped &&
         _siloSandKg > 0 &&
@@ -127,6 +129,7 @@ class MixerSimulation extends ChangeNotifier {
     if (!_powerOn) return;
 
     if (_stage == _CycleStage.complete) {
+      // لا تبدأ دورة جديدة ما دامت الصومعة تحتوي على الرمل.
       if (_siloSandKg > 0) return;
       _resetCycle();
     }
@@ -144,6 +147,7 @@ class MixerSimulation extends ChangeNotifier {
     notifyListeners();
   }
 
+  // كهرباء مستقلة لكل خط.
   void togglePower() {
     _powerOn = !_powerOn;
 
@@ -165,39 +169,47 @@ class MixerSimulation extends ChangeNotifier {
     notifyListeners();
   }
 
-  // لا تفتح الصومعة قبل وصول الرمل إليها.
+  // فتح أو إغلاق مخرج الصومعة.
   void toggleSandDischarge() {
     if (_conveyorEmergencyStopped) return;
     if (_siloSandKg <= 0) return;
 
     _sandDischargeOpen = !_sandDischargeOpen;
+    _updateConveyorTimer();
     notifyListeners();
   }
 
+  // تشغيل السير الصغير.
   void toggleSmallConveyor() {
     if (_conveyorEmergencyStopped) return;
     if (_siloSandKg <= 0 || !_sandDischargeOpen) return;
 
     _smallConveyorRunning = !_smallConveyorRunning;
+    _updateConveyorTimer();
     notifyListeners();
   }
 
+  // تشغيل السير رقم 4 بعد السير الصغير.
   void toggleConveyor4() {
     if (_conveyorEmergencyStopped) return;
     if (!_smallConveyorRunning) return;
 
     _conveyor4Running = !_conveyor4Running;
+    _updateConveyorTimer();
     notifyListeners();
   }
 
+  // تشغيل السير الطويل بعد السير رقم 4.
   void toggleLongConveyor() {
     if (_conveyorEmergencyStopped) return;
     if (!_conveyor4Running) return;
 
     _longConveyorRunning = !_longConveyorRunning;
+    _updateConveyorTimer();
     notifyListeners();
   }
 
+  // اختيار وجهة الرمل.
   void selectSandDestination(SandDestination destination) {
     if (_conveyorEmergencyStopped) return;
 
@@ -207,9 +219,11 @@ class MixerSimulation extends ChangeNotifier {
       _sandDestination = destination;
     }
 
+    _updateConveyorTimer();
     notifyListeners();
   }
 
+  // إيقاف الطوارئ: تتوقف السيور فورًا ولا تضيع كمية الرمل.
   void stopAllConveyors() {
     _conveyorEmergencyStopped = true;
     _sandDischargeOpen = false;
@@ -218,11 +232,62 @@ class MixerSimulation extends ChangeNotifier {
     _longConveyorRunning = false;
     _sandDestination = SandDestination.none;
 
+    _updateConveyorTimer();
     notifyListeners();
   }
 
+  // تحرير إيقاف الطوارئ، دون تشغيل السيور تلقائيًا.
   void releaseConveyorStop() {
     _conveyorEmergencyStopped = false;
+    notifyListeners();
+  }
+
+  // مؤقت مستقل لنقل الرمل.
+  void _updateConveyorTimer() {
+    final shouldMove = !_conveyorEmergencyStopped &&
+        _siloSandKg > 0 &&
+        _sandDischargeOpen &&
+        _smallConveyorRunning &&
+        _conveyor4Running &&
+        _longConveyorRunning &&
+        hasSandDestination;
+
+    if (shouldMove) {
+      if (_conveyorTimer != null) return;
+
+      _conveyorTimer = Timer.periodic(
+        const Duration(milliseconds: 500),
+        (_) => _moveSand(),
+      );
+    } else {
+      _conveyorTimer?.cancel();
+      _conveyorTimer = null;
+    }
+  }
+
+  // نقل الرمل تدريجيًا إلى الوجهة المختارة.
+  void _moveSand() {
+    if (!sandMovingOnLongConveyor) {
+      _updateConveyorTimer();
+      return;
+    }
+
+    // 25 كغ كل نصف ثانية.
+    _siloSandKg -= 25;
+
+    if (_siloSandKg <= 0) {
+      _siloSandKg = 0;
+
+      // إيقاف المنظومة عند فراغ الصومعة.
+      _sandDischargeOpen = false;
+      _smallConveyorRunning = false;
+      _conveyor4Running = false;
+      _longConveyorRunning = false;
+      _sandDestination = SandDestination.none;
+
+      _updateConveyorTimer();
+    }
+
     notifyListeners();
   }
 
@@ -362,7 +427,7 @@ class MixerSimulation extends ChangeNotifier {
           _mixer1LoadKg = 0;
           _mixer1LevelPercent = 0;
 
-          // بعد اكتمال النقل تصل الحمولة إلى الصومعة.
+          // وصول الحمولة إلى الصومعة بعد اكتمال الدورة.
           _siloSandKg = 3000;
 
           _stage = _CycleStage.complete;
@@ -395,7 +460,9 @@ class MixerSimulation extends ChangeNotifier {
   @override
   void dispose() {
     _timer?.cancel();
+    _conveyorTimer?.cancel();
     _timer = null;
+    _conveyorTimer = null;
     super.dispose();
   }
 }
