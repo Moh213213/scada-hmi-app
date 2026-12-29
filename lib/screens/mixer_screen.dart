@@ -28,12 +28,13 @@ class _MixerScreenState extends State<MixerScreen> {
     Rect.fromLTWH(555, 276, 48, 31),
   ];
 
-  // أزرار تشغيل الخلاطات M.
+  // موقع زر M الأصفر الصحيح بجانب الخلاط.
+  // يتكرر نفس الموقع في كل خط إنتاج.
   static const Rect _mButtonBounds = Rect.fromLTWH(
-    33,
-    466,
+    729,
+    190,
+    55,
     48,
-    42,
   );
 
   List<Equipment> _createBaseEquipment() {
@@ -309,7 +310,7 @@ class _MixerScreenState extends State<MixerScreen> {
       return;
     }
 
-    // مفاتيح الكهرباء الثلاثة في لوحة التوتر.
+    // مفاتيح الكهرباء الثلاثة.
     for (int i = 0; i < 3; i++) {
       final buttonBounds = _powerButtonBounds[i].shift(
         Offset(0, lowerProcessTop),
@@ -321,7 +322,7 @@ class _MixerScreenState extends State<MixerScreen> {
       }
     }
 
-    // أزرار تشغيل الخلاطات M.
+    // أزرار M الصحيحة للخطوط الثلاثة.
     for (int i = 0; i < 3; i++) {
       final buttonBounds = _mButtonBounds.shift(
         Offset(i * lineWidth, 0),
