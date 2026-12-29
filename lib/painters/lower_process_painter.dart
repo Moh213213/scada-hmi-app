@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import '../state/mixer_simulation.dart';
 
@@ -131,6 +132,7 @@ class LowerProcessPainter extends CustomPainter {
     p.style = PaintingStyle.fill;
   }
 
+  // مفاتيح كهرباء الخلاطات الثلاثة.
   void interlockPanel(Canvas c) {
     rect(c, 18, 190, 620, 215, pale);
 
@@ -146,10 +148,22 @@ class LowerProcessPainter extends CustomPainter {
       rect(c, 25, y, 605, 33, const Color(0xFFE9D9E6));
       text(c, labels[i], 34, y + 7, size: 17);
 
-      digital(c, 430, y + 1, '0', width: 55);
-      digital(c, 492, y + 1, '0', width: 55);
+      digital(c, 430, y + 1,
+          i < simulations.length && simulations[i].powerOn ? '1' : '0',
+          width: 55);
 
-      cross(c, 555, y + 1);
+      digital(c, 492, y + 1,
+          i < simulations.length && simulations[i].powerOn ? '1' : '0',
+          width: 55);
+
+      final isPowered =
+          i < simulations.length && simulations[i].powerOn;
+
+      if (isPowered) {
+        check(c, 555, y + 1);
+      } else {
+        cross(c, 555, y + 1);
+      }
     }
 
     final air = [
@@ -301,7 +315,6 @@ class LowerProcessPainter extends CustomPainter {
 
     text(c, 'SILO', x + 70, top + 42, size: 20);
 
-    // يظهر الرمل داخل الصومعة عندما يكون مخرجها مفتوحًا.
     if (sim.sandDischargeOpen) {
       final sand = Path()
         ..moveTo(x + 38, top + 65)
@@ -317,7 +330,6 @@ class LowerProcessPainter extends CustomPainter {
       c.drawPath(sand, p);
     }
 
-    // مخرج الصومعة وصمام التحكم.
     pipe(c, [
       Offset(x + 100, top + 120),
       Offset(x + 100, top + 145),
@@ -359,7 +371,6 @@ class LowerProcessPainter extends CustomPainter {
           sandColor, border: const Color(0xFF29231F), stroke: 1);
     }
 
-    // حبيبات صغيرة تعطي مظهر الرمل المضغوط.
     for (int i = 0; i < 35; i++) {
       final sx = x1 + ((i * 47.0 + phase * 9.0) % (x2 - x1 - 4));
 
@@ -370,11 +381,9 @@ class LowerProcessPainter extends CustomPainter {
     }
   }
 
-  // السيور المتصلة من الصومعة إلى السير الطويل.
   void sandConveyorSystem(Canvas c, MixerSimulation sim) {
     const beltY = 390.0;
 
-    // السير الصغير الخارج من الصومعة.
     pipe(c, [
       const Offset(800, 390),
       const Offset(800, 378),
@@ -390,7 +399,6 @@ class LowerProcessPainter extends CustomPainter {
       running: sim.sandDischargeOpen && sim.smallConveyorRunning,
     );
 
-    // السير رقم 4.
     sandBelt(
       c,
       1015,
@@ -401,7 +409,6 @@ class LowerProcessPainter extends CustomPainter {
           sim.conveyor4Running,
     );
 
-    // السير الطويل.
     sandBelt(
       c,
       1425,
@@ -416,7 +423,6 @@ class LowerProcessPainter extends CustomPainter {
     text(c, 'CONVOYEUR 4', 1110, 365, size: 14);
     text(c, 'CONVOYEUR PRINCIPAL', 1900, 365, size: 16);
 
-    // سهم اتجاه الرمل.
     for (final x in [970.0, 1330.0, 1700.0, 2100.0, 2500.0]) {
       pipe(c, [
         Offset(x, 375),
@@ -430,7 +436,6 @@ class LowerProcessPainter extends CustomPainter {
       ], color: yellow, width: 3);
     }
 
-    // توصيل السير الطويل بمحطات الاستقبال.
     final destination = sim.sandDestination;
 
     double? targetX;
