@@ -308,7 +308,7 @@ class LowerProcessPainter extends CustomPainter {
     ], width: 4);
   }
 
-  // يرسم الرمل على السير فقط عندما تكون مرحلة النقل فعالة.
+  // رسم الرمل حسب الكمية الفعلية داخل مرحلة السير.
   void sandBelt(Canvas c, double x1, double x2, double y,
       {required bool running,
       required double sandKg,
@@ -330,7 +330,6 @@ class LowerProcessPainter extends CustomPainter {
       p,
     );
 
-    // كثافة الكتل المرئية تتناسب مع كمية الرمل الموجودة في المرحلة.
     final visibleSegments =
         (sandKg / 25).ceil().clamp(1, 60).toInt();
 
@@ -338,15 +337,15 @@ class LowerProcessPainter extends CustomPainter {
       final segmentX =
           x1 + ((i * 29.0 + phase * 7.0) % (x2 - x1 - 28));
 
-      final width = 20.0 + (i % 3) * 5.0;
-      final height = thickness - 5.0;
+      final segmentWidth = 20.0 + (i % 3) * 5.0;
+      final segmentHeight = thickness - 5.0;
 
       rect(
         c,
         segmentX,
         y + 2,
-        width,
-        height,
+        segmentWidth,
+        segmentHeight,
         i.isEven
             ? const Color(0xFF171512)
             : const Color(0xFF29231F),
@@ -370,16 +369,14 @@ class LowerProcessPainter extends CustomPainter {
       const Offset(690, 255),
     ], color: ink, width: 7);
 
-    // السير الصغير الأول.
+    // السير الصغير: يعرض مخزونه الفعلي فقط.
     sandBelt(
       c,
       650,
       1005,
       255,
       running: firstRunning,
-      sandKg: sim.smallConveyorSandKg > 0
-          ? sim.smallConveyorSandKg
-          : (firstRunning ? sim.siloSandKg : 0),
+      sandKg: sim.smallConveyorSandKg,
       thickness: 18,
     );
 
@@ -390,15 +387,14 @@ class LowerProcessPainter extends CustomPainter {
       const Offset(1040, 315),
     ], color: ink, width: 6);
 
+    // السير رقم 4: يعرض مخزونه الفعلي فقط.
     sandBelt(
       c,
       1040,
       1430,
       315,
       running: fourthRunning,
-      sandKg: sim.conveyor4SandKg > 0
-          ? sim.conveyor4SandKg
-          : (fourthRunning ? sim.smallConveyorSandKg : 0),
+      sandKg: sim.conveyor4SandKg,
       thickness: 18,
     );
 
@@ -409,15 +405,14 @@ class LowerProcessPainter extends CustomPainter {
       const Offset(1470, 350),
     ], color: ink, width: 6);
 
+    // السير الطويل يعرض مخزونه الفعلي فقط.
     sandBelt(
       c,
       1470,
       2940,
       350,
       running: mainRunning,
-      sandKg: sim.longConveyorSandKg > 0
-          ? sim.longConveyorSandKg
-          : (mainRunning ? sim.conveyor4SandKg : 0),
+      sandKg: sim.longConveyorSandKg,
       thickness: 20,
     );
 
