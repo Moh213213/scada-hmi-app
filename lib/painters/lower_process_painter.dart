@@ -217,7 +217,7 @@ class LowerProcessPainter extends CustomPainter {
     return pink;
   }
 
-  // وحدات الوجهات مع الحفاظ على استقلال كل وحدة.
+  // وحدات الوجهات مستقلة بصريًا.
   void station(Canvas c, double x, String label,
       {bool demand = true, bool greenLamp = false}) {
     rect(c, x, 468, 555, 18, const Color(0xFF17191C));
@@ -273,7 +273,7 @@ class LowerProcessPainter extends CustomPainter {
     }
   }
 
-  // يرسم الصوامع الصغيرة للوجهات PP1 وPP2.
+  // صومعة صغيرة مستقلة.
   void smallDestinationSilo(Canvas c, double x, double y,
       {required bool receiving}) {
     final body = Path()
@@ -308,18 +308,19 @@ class LowerProcessPainter extends CustomPainter {
     ], width: 4);
   }
 
-  // رمل أسود متصل ومتحرك على سطح السير.
+  // يرسم الرمل على السير فقط عندما تكون مرحلة النقل فعالة.
   void sandBelt(Canvas c, double x1, double x2, double y,
-      {required bool running, double thickness = 17}) {
+      {required bool running,
+      required double sandKg,
+      double thickness = 17}) {
     rect(c, x1, y, x2 - x1, thickness, dark,
         border: ink, stroke: 2);
 
-    if (!running) return;
+    if (!running || sandKg <= 0) return;
 
     final phase =
         (DateTime.now().millisecondsSinceEpoch ~/ 120) % 60;
 
-    // طبقة رمل سوداء مضغوطة.
     p
       ..color = sandColor
       ..style = PaintingStyle.fill;
@@ -329,8 +330,11 @@ class LowerProcessPainter extends CustomPainter {
       p,
     );
 
-    // كتل الرمل المتتابعة التي توضح الحركة بالعين.
-    for (int i = 0; i < 60; i++) {
+    // كثافة الكتل المرئية تتناسب مع كمية الرمل الموجودة في المرحلة.
+    final visibleSegments =
+        (sandKg / 25).ceil().clamp(1, 60).toInt();
+
+    for (int i = 0; i < visibleSegments; i++) {
       final segmentX =
           x1 + ((i * 29.0 + phase * 7.0) % (x2 - x1 - 28));
 
@@ -352,17 +356,13 @@ class LowerProcessPainter extends CustomPainter {
     }
   }
 
-  // مجرى نقل الرمل: من جهة الخلاط إلى السير الرئيسي.
+  // منظومة نقل الرمل من صومعة الخلاط إلى الوجهة.
   void sandConveyorSystem(Canvas c, MixerSimulation sim) {
-    final firstRunning = sim.siloHasSand &&
-        sim.sandDischargeOpen &&
-        sim.smallConveyorRunning;
-
-    final fourthRunning = firstRunning && sim.conveyor4Running;
-
+    final firstRunning = sim.sandMovingFromSilo;
+    final fourthRunning = sim.sandMovingOnConveyor4;
     final mainRunning = sim.sandMovingOnLongConveyor;
 
-    // نقطة دخول الرمل من مسار الخلاط إلى المنطقة السفلية.
+    // مسار الربط من أسفل منطقة الخلاط إلى السير الصغير.
     pipe(c, [
       const Offset(245, 8),
       const Offset(245, 105),
@@ -377,6 +377,9 @@ class LowerProcessPainter extends CustomPainter {
       1005,
       255,
       running: firstRunning,
+      sandKg: sim.smallConveyorSandKg > 0
+          ? sim.smallConveyorSandKg
+          : (firstRunning ? sim.siloSandKg : 0),
       thickness: 18,
     );
 
@@ -393,10 +396,13 @@ class LowerProcessPainter extends CustomPainter {
       1430,
       315,
       running: fourthRunning,
+      sandKg: sim.conveyor4SandKg > 0
+          ? sim.conveyor4SandKg
+          : (fourthRunning ? sim.smallConveyorSandKg : 0),
       thickness: 18,
     );
 
-    // السير الرئيسي الطويل فوق وحدات الوجهات.
+    // السير الطويل الرئيسي.
     pipe(c, [
       const Offset(1430, 324),
       const Offset(1470, 324),
@@ -409,6 +415,9 @@ class LowerProcessPainter extends CustomPainter {
       2940,
       350,
       running: mainRunning,
+      sandKg: sim.longConveyorSandKg > 0
+          ? sim.longConveyorSandKg
+          : (mainRunning ? sim.conveyor4SandKg : 0),
       thickness: 20,
     );
 
@@ -430,14 +439,14 @@ class LowerProcessPainter extends CustomPainter {
       ], color: yellow, width: 3);
     }
 
-    // صوامع PP1 الصغيرة: صومعتان مستقلتان.
+    // صوامع PP1: صومعتان مستقلتان.
     final pp1Receiving =
         sim.sandDestination == SandDestination.pp1 && mainRunning;
 
     smallDestinationSilo(c, 735, 405, receiving: pp1Receiving);
     smallDestinationSilo(c, 825, 405, receiving: pp1Receiving);
 
-    // صوامع PP2 الصغيرة: صومعتان مستقلتان.
+    // صوامع PP2: صومعتان مستقلتان.
     final pp2Receiving =
         sim.sandDestination == SandDestination.pp2 && mainRunning;
 
