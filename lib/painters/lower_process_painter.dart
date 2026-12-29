@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import '../state/mixer_simulation.dart';
 
@@ -131,7 +132,7 @@ class LowerProcessPainter extends CustomPainter {
     p.style = PaintingStyle.fill;
   }
 
-  // مفاتيح كهرباء الخلاطات الثلاثة.
+  // مفاتيح الكهرباء المستقلة للخلاطات الثلاثة.
   void interlockPanel(Canvas c) {
     rect(c, 18, 190, 620, 215, pale);
 
@@ -147,18 +148,13 @@ class LowerProcessPainter extends CustomPainter {
       rect(c, 25, y, 605, 33, const Color(0xFFE9D9E6));
       text(c, labels[i], 34, y + 7, size: 17);
 
-      digital(c, 430, y + 1,
-          i < simulations.length && simulations[i].powerOn ? '1' : '0',
-          width: 55);
-
-      digital(c, 492, y + 1,
-          i < simulations.length && simulations[i].powerOn ? '1' : '0',
-          width: 55);
-
-      final isPowered =
+      final powered =
           i < simulations.length && simulations[i].powerOn;
 
-      if (isPowered) {
+      digital(c, 430, y + 1, powered ? '1' : '0', width: 55);
+      digital(c, 492, y + 1, powered ? '1' : '0', width: 55);
+
+      if (powered) {
         check(c, 555, y + 1);
       } else {
         cross(c, 555, y + 1);
@@ -173,7 +169,6 @@ class LowerProcessPainter extends CustomPainter {
 
     for (int i = 0; i < 3; i++) {
       final y = 318.0 + i * 28;
-
       text(c, air[i], 34, y, size: 16);
       check(c, 555, y - 3);
     }
@@ -187,7 +182,6 @@ class LowerProcessPainter extends CustomPainter {
     text(c, tag, x + 18, y + 10, size: 19);
 
     rect(c, x + 12, y + 42, 180, 39, const Color(0xFF171923));
-
     text(c, weight, x + 25, y + 46,
         size: 25, color: const Color(0xFFE9E4D0));
 
@@ -203,7 +197,6 @@ class LowerProcessPainter extends CustomPainter {
 
   Color _destinationLamp(String label) {
     final sim = processSimulation;
-
     if (sim == null) return pink;
 
     final selected = sim.sandDestination;
@@ -211,15 +204,12 @@ class LowerProcessPainter extends CustomPainter {
     if (label == 'PP (1)' && selected == SandDestination.pp1) {
       return yellow;
     }
-
     if (label == 'PP (2)' && selected == SandDestination.pp2) {
       return yellow;
     }
-
     if (label == 'PM (3)' && selected == SandDestination.pm3) {
       return yellow;
     }
-
     if (label == 'GP (4)' && selected == SandDestination.gp4) {
       return yellow;
     }
@@ -227,9 +217,10 @@ class LowerProcessPainter extends CustomPainter {
     return pink;
   }
 
+  // وحدات الوجهات مع الحفاظ على استقلال كل وحدة.
   void station(Canvas c, double x, String label,
       {bool demand = true, bool greenLamp = false}) {
-    rect(c, x, 468, 555, 18, const Color(0xFF17191C), border: ink);
+    rect(c, x, 468, 555, 18, const Color(0xFF17191C));
 
     for (double i = 8; i < 550; i += 27) {
       pipe(c, [
@@ -247,10 +238,10 @@ class LowerProcessPainter extends CustomPainter {
     text(c, label, x + 108, 415, size: 22);
 
     if (demand) {
-      rect(c, x + 245, 439, 180, 29, green, border: ink, stroke: 2);
+      rect(c, x + 245, 439, 180, 29, green);
       text(c, 'demande', x + 270, 442, size: 20);
     } else {
-      rect(c, x + 245, 439, 180, 29, pink, border: ink, stroke: 2);
+      rect(c, x + 245, 439, 180, 29, pink);
       text(c, 'commande', x + 265, 442, size: 17);
     }
 
@@ -282,222 +273,198 @@ class LowerProcessPainter extends CustomPainter {
     }
   }
 
-  // الصومعة: يظهر الرمل حسب الكمية الموجودة فيها.
-  void sandSilo(Canvas c, MixerSimulation sim) {
-    const x = 700.0;
-    const top = 245.0;
-
-    rect(c, x + 25, top, 150, 12, dark, border: ink, stroke: 2);
-
-    final silo = Path()
-      ..moveTo(x + 25, top + 12)
-      ..lineTo(x + 175, top + 12)
-      ..lineTo(x + 145, top + 90)
-      ..lineTo(x + 105, top + 120)
-      ..lineTo(x + 95, top + 120)
-      ..lineTo(x + 55, top + 90)
+  // يرسم الصوامع الصغيرة للوجهات PP1 وPP2.
+  void smallDestinationSilo(Canvas c, double x, double y,
+      {required bool receiving}) {
+    final body = Path()
+      ..moveTo(x, y)
+      ..lineTo(x + 62, y)
+      ..lineTo(x + 55, y + 39)
+      ..lineTo(x + 38, y + 55)
+      ..lineTo(x + 24, y + 55)
+      ..lineTo(x + 7, y + 39)
       ..close();
 
     p
       ..color = const Color(0xFFE7C6E2)
       ..style = PaintingStyle.fill;
+    c.drawPath(body, p);
 
-    c.drawPath(silo, p);
-
-    // قص الرمل داخل حدود الصومعة.
-    if (sim.siloSandKg > 0) {
-      final ratio = (sim.siloSandKg / 3000).clamp(0.0, 1.0);
-      final sandHeight = 108.0 * ratio;
-      final sandTop = top + 132 - sandHeight;
-
-      canvasClip(c, silo);
-
-      p
-        ..color = sandColor
-        ..style = PaintingStyle.fill;
-
-      c.drawRect(
-        Rect.fromLTWH(
-          x + 20,
-          sandTop,
-          160,
-          sandHeight + 8,
-        ),
-        p,
-      );
-
-      c.restore();
+    if (receiving) {
+      p.color = sandColor;
+      c.drawRect(Rect.fromLTWH(x + 3, y + 28, 56, 27), p);
     }
 
     p
       ..color = ink
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 3;
-
-    c.drawPath(silo, p);
+      ..strokeWidth = 2;
+    c.drawPath(body, p);
     p.style = PaintingStyle.fill;
-
-    text(c, 'SILO', x + 70, top + 42, size: 20);
-
-    text(
-      c,
-      '${sim.siloSandKg.toStringAsFixed(0)} kg',
-      x + 55,
-      top + 72,
-      size: 15,
-      color: sim.siloHasSand ? Colors.white : ink,
-    );
 
     pipe(c, [
-      Offset(x + 100, top + 120),
-      Offset(x + 100, top + 145),
-    ], color: ink, width: 7);
-
-    valve(c, x + 100, top + 145);
-
-    p
-      ..color = sim.sandDischargeOpen ? green : yellow
-      ..style = PaintingStyle.fill;
-
-    c.drawCircle(Offset(x + 195, top + 145), 16, p);
-
-    p
-      ..color = ink
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2;
-
-    c.drawCircle(Offset(x + 195, top + 145), 16, p);
-    p.style = PaintingStyle.fill;
-
-    text(c, 'SORTIE', x + 215, top + 135, size: 14);
+      Offset(x + 31, y + 55),
+      Offset(x + 31, y + 66),
+    ], width: 4);
   }
 
-  // قص الرسم داخل حدود الصومعة.
-  void canvasClip(Canvas c, Path path) {
-    c.save();
-    c.clipPath(path);
-  }
-
-  // رسم السير مع الرمل الأسود المتحرك.
+  // رمل أسود متصل ومتحرك على سطح السير.
   void sandBelt(Canvas c, double x1, double x2, double y,
-      {required bool running, double thickness = 15}) {
+      {required bool running, double thickness = 17}) {
     rect(c, x1, y, x2 - x1, thickness, dark,
         border: ink, stroke: 2);
 
     if (!running) return;
 
     final phase =
-        (DateTime.now().millisecondsSinceEpoch ~/ 180) % 22;
+        (DateTime.now().millisecondsSinceEpoch ~/ 120) % 60;
 
-    for (int i = 0; i < 22; i++) {
+    // طبقة رمل سوداء مضغوطة.
+    p
+      ..color = sandColor
+      ..style = PaintingStyle.fill;
+
+    c.drawRect(
+      Rect.fromLTWH(x1 + 3, y + 2, x2 - x1 - 6, thickness - 4),
+      p,
+    );
+
+    // كتل الرمل المتتابعة التي توضح الحركة بالعين.
+    for (int i = 0; i < 60; i++) {
       final segmentX =
-          x1 + ((i * 31.0 + phase * 13.0) % (x2 - x1 - 12));
+          x1 + ((i * 29.0 + phase * 7.0) % (x2 - x1 - 28));
 
-      rect(c, segmentX, y + 2, 24, thickness - 4,
-          sandColor, border: const Color(0xFF29231F), stroke: 1);
-    }
+      final width = 20.0 + (i % 3) * 5.0;
+      final height = thickness - 5.0;
 
-    for (int i = 0; i < 35; i++) {
-      final sx =
-          x1 + ((i * 47.0 + phase * 9.0) % (x2 - x1 - 4));
-
-      p
-        ..color = const Color(0xFF35302B)
-        ..style = PaintingStyle.fill;
-
-      c.drawCircle(Offset(sx, y + 5 + (i % 3) * 3.0), 2, p);
+      rect(
+        c,
+        segmentX,
+        y + 2,
+        width,
+        height,
+        i.isEven
+            ? const Color(0xFF171512)
+            : const Color(0xFF29231F),
+        border: const Color(0xFF29231F),
+        stroke: 1,
+      );
     }
   }
 
+  // مجرى نقل الرمل: من جهة الخلاط إلى السير الرئيسي.
   void sandConveyorSystem(Canvas c, MixerSimulation sim) {
-    const beltY = 390.0;
+    final firstRunning = sim.siloHasSand &&
+        sim.sandDischargeOpen &&
+        sim.smallConveyorRunning;
 
+    final fourthRunning = firstRunning && sim.conveyor4Running;
+
+    final mainRunning = sim.sandMovingOnLongConveyor;
+
+    // نقطة دخول الرمل من مسار الخلاط إلى المنطقة السفلية.
     pipe(c, [
-      const Offset(800, 390),
-      const Offset(800, 378),
-      const Offset(1010, 378),
-      const Offset(1010, 390),
-    ], color: ink, width: 5);
+      const Offset(245, 8),
+      const Offset(245, 105),
+      const Offset(690, 105),
+      const Offset(690, 255),
+    ], color: ink, width: 7);
 
-    // السير الأول.
+    // السير الصغير الأول.
     sandBelt(
       c,
-      800,
-      1010,
-      beltY,
-      running: sim.siloHasSand &&
-          sim.sandDischargeOpen &&
-          sim.smallConveyorRunning,
+      650,
+      1005,
+      255,
+      running: firstRunning,
+      thickness: 18,
     );
 
-    // السير رقم 4.
+    // الربط إلى السير رقم 4.
+    pipe(c, [
+      const Offset(1005, 264),
+      const Offset(1040, 264),
+      const Offset(1040, 315),
+    ], color: ink, width: 6);
+
     sandBelt(
       c,
-      1015,
-      1420,
-      beltY,
-      running: sim.siloHasSand &&
-          sim.sandDischargeOpen &&
-          sim.smallConveyorRunning &&
-          sim.conveyor4Running,
+      1040,
+      1430,
+      315,
+      running: fourthRunning,
+      thickness: 18,
     );
 
-    // السير الطويل.
+    // السير الرئيسي الطويل فوق وحدات الوجهات.
+    pipe(c, [
+      const Offset(1430, 324),
+      const Offset(1470, 324),
+      const Offset(1470, 350),
+    ], color: ink, width: 6);
+
     sandBelt(
       c,
-      1425,
+      1470,
       2940,
-      beltY,
-      running: sim.sandMovingOnLongConveyor,
-      thickness: 17,
+      350,
+      running: mainRunning,
+      thickness: 20,
     );
 
-    text(c, 'CONVOYEUR 1', 845, 365, size: 14);
-    text(c, 'CONVOYEUR 4', 1110, 365, size: 14);
-    text(c, 'CONVOYEUR PRINCIPAL', 1900, 365, size: 16);
+    text(c, 'CONVOYEUR 1', 750, 229, size: 15);
+    text(c, 'CONVOYEUR 4', 1120, 288, size: 15);
+    text(c, 'CONVOYEUR PRINCIPAL', 1900, 322, size: 17);
 
-    for (final x in [970.0, 1330.0, 1700.0, 2100.0, 2500.0]) {
+    // أسهم اتجاه حركة الرمل.
+    for (final x in [850.0, 1190.0, 1700.0, 2100.0, 2500.0, 2800.0]) {
       pipe(c, [
-        Offset(x, 375),
-        Offset(x + 20, 375),
-        Offset(x + 12, 367),
+        Offset(x, 340),
+        Offset(x + 25, 340),
+        Offset(x + 16, 332),
       ], color: yellow, width: 3);
 
       pipe(c, [
-        Offset(x + 20, 375),
-        Offset(x + 12, 383),
+        Offset(x + 25, 340),
+        Offset(x + 16, 348),
       ], color: yellow, width: 3);
     }
 
-    final destination = sim.sandDestination;
+    // صوامع PP1 الصغيرة: صومعتان مستقلتان.
+    final pp1Receiving =
+        sim.sandDestination == SandDestination.pp1 && mainRunning;
 
+    smallDestinationSilo(c, 735, 405, receiving: pp1Receiving);
+    smallDestinationSilo(c, 825, 405, receiving: pp1Receiving);
+
+    // صوامع PP2 الصغيرة: صومعتان مستقلتان.
+    final pp2Receiving =
+        sim.sandDestination == SandDestination.pp2 && mainRunning;
+
+    smallDestinationSilo(c, 1315, 405, receiving: pp2Receiving);
+    smallDestinationSilo(c, 1405, 405, receiving: pp2Receiving);
+
+    // فروع توجيه الرمل نحو الوجهة المختارة.
     double? targetX;
 
-    if (destination == SandDestination.pp1) {
-      targetX = 925;
-    } else if (destination == SandDestination.pp2) {
-      targetX = 1505;
-    } else if (destination == SandDestination.pm3) {
-      targetX = 2085;
-    } else if (destination == SandDestination.gp4) {
-      targetX = 2665;
+    if (sim.sandDestination == SandDestination.pp1) {
+      targetX = 780;
+    } else if (sim.sandDestination == SandDestination.pp2) {
+      targetX = 1360;
+    } else if (sim.sandDestination == SandDestination.pm3) {
+      targetX = 1940;
+    } else if (sim.sandDestination == SandDestination.gp4) {
+      targetX = 2520;
     }
 
-    if (targetX != null && sim.sandMovingOnLongConveyor) {
+    if (targetX != null && mainRunning) {
       pipe(c, [
-        Offset(targetX, 407),
-        Offset(targetX, 425),
+        Offset(targetX, 370),
+        Offset(targetX, 395),
       ], color: sandColor, width: 9);
-
-      p
-        ..color = sandColor
-        ..style = PaintingStyle.fill;
-
-      c.drawCircle(Offset(targetX, 416), 5, p);
     }
   }
 
-  // زر الإيقاف العام.
   void emergencyStopButton(Canvas c, MixerSimulation sim) {
     const center = Offset(600, 355);
 
@@ -513,14 +480,12 @@ class LowerProcessPainter extends CustomPainter {
       ..strokeWidth = 3;
 
     c.drawCircle(center, 25, p);
-
     p.style = PaintingStyle.fill;
 
-    text(c, 'STOP', 570, 388, size: 15, color: ink);
+    text(c, 'STOP', 570, 388, size: 15);
 
     p.color = Colors.white;
     p.style = PaintingStyle.fill;
-
     c.drawCircle(center, 10, p);
 
     p
@@ -529,7 +494,6 @@ class LowerProcessPainter extends CustomPainter {
       ..strokeWidth = 2;
 
     c.drawCircle(center, 10, p);
-
     p.style = PaintingStyle.fill;
   }
 
@@ -556,7 +520,6 @@ class LowerProcessPainter extends CustomPainter {
 
     for (int i = 0; i < 7; i++) {
       final x = 820.0 + i * 230;
-
       digital(c, x, 32, '0', width: 62);
 
       pipe(c, [
@@ -590,7 +553,6 @@ class LowerProcessPainter extends CustomPainter {
 
     for (int i = 0; i < messages.length; i++) {
       final y = 34.0 + i * 35;
-
       text(c, messages[i], 2960, y, size: 16);
       digital(c, 3400, y - 2, '0', width: 45);
 
@@ -603,10 +565,8 @@ class LowerProcessPainter extends CustomPainter {
 
     rect(c, 2400, 28, 250, 120, const Color(0xFFFFD72A));
     rect(c, 2410, 38, 55, 38, pink);
-
     text(c, 'M', 2420, 39, size: 28);
     digital(c, 2470, 38, '0');
-
     rect(c, 2540, 38, 55, 38, pink);
     text(c, 'ACK', 2480, 91, size: 25, color: Colors.red);
   }
@@ -697,7 +657,6 @@ class LowerProcessPainter extends CustomPainter {
     final sim = processSimulation;
 
     if (sim != null) {
-      sandSilo(canvas, sim);
       sandConveyorSystem(canvas, sim);
       emergencyStopButton(canvas, sim);
     }
