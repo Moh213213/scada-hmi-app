@@ -21,13 +21,14 @@ class _MixerScreenState extends State<MixerScreen> {
   static const double lineWidth = 1216;
   static const double lowerProcessTop = 1280;
 
-  static const Rect _iButtonBounds = Rect.fromLTWH(
-    24,
-    36,
-    68,
-    65,
-  );
+  // مواقع مفاتيح الكهرباء الثلاثة في لوحة SCADA السفلية.
+  static const List<Rect> _powerButtonBounds = [
+    Rect.fromLTWH(555, 198, 48, 31),
+    Rect.fromLTWH(555, 237, 48, 31),
+    Rect.fromLTWH(555, 276, 48, 31),
+  ];
 
+  // أزرار تشغيل الخلاطات M.
   static const Rect _mButtonBounds = Rect.fromLTWH(
     33,
     466,
@@ -303,14 +304,15 @@ class _MixerScreenState extends State<MixerScreen> {
   void _onDrawingTap(TapUpDetails details) {
     final position = details.localPosition;
 
+    // أولاً: معالجة أزرار المنطقة السفلية.
     if (_handleLowerProcessTap(position)) {
       return;
     }
 
-    // مفاتيح الكهرباء المستقلة للخطوط الثلاثة.
+    // مفاتيح الكهرباء الثلاثة في لوحة التوتر.
     for (int i = 0; i < 3; i++) {
-      final buttonBounds = _iButtonBounds.shift(
-        Offset(i * lineWidth, 0),
+      final buttonBounds = _powerButtonBounds[i].shift(
+        Offset(0, lowerProcessTop),
       );
 
       if (buttonBounds.contains(position)) {
