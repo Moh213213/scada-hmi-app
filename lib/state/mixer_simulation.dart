@@ -40,8 +40,14 @@ class MixerSimulation extends ChangeNotifier {
   double _mixer1LevelPercent = 0;
   double _mixer2WeightKg = 0;
 
-  // كمية الرمل الموجودة داخل الصومعة.
+  // كمية الرمل الموجودة داخل الصومعة أسفل الخلاط.
   double _siloSandKg = 0;
+
+  // كميات الرمل في مراحل النقل.
+  double _smallConveyorSandKg = 0;
+  double _conveyor4SandKg = 0;
+  double _longConveyorSandKg = 0;
+  double _deliveredSandKg = 0;
 
   // منظومة نقل الرمل.
   bool _sandDischargeOpen = false;
@@ -78,6 +84,11 @@ class MixerSimulation extends ChangeNotifier {
   double get siloSandKg => _siloSandKg;
   bool get siloHasSand => _siloSandKg > 0;
 
+  double get smallConveyorSandKg => _smallConveyorSandKg;
+  double get conveyor4SandKg => _conveyor4SandKg;
+  double get longConveyorSandKg => _longConveyorSandKg;
+  double get deliveredSandKg => _deliveredSandKg;
+
   bool get sandDischargeOpen => _sandDischargeOpen;
   bool get smallConveyorRunning => _smallConveyorRunning;
   bool get conveyor4Running => _conveyor4Running;
@@ -92,14 +103,28 @@ class MixerSimulation extends ChangeNotifier {
   bool get hasSandDestination =>
       _sandDestination != SandDestination.none;
 
-  // السير الطويل ينقل الرمل فقط إذا كانت جميع المراحل تعمل.
-  bool get sandMovingOnLongConveyor {
+  // حالة حركة الرمل في كل مرحلة.
+  bool get sandMovingFromSilo {
     return !_conveyorEmergencyStopped &&
         _siloSandKg > 0 &&
         _sandDischargeOpen &&
-        _smallConveyorRunning &&
+        _smallConveyorRunning;
+  }
+
+  bool get sandMovingOnConveyor4 {
+    return !_conveyorEmergencyStopped &&
         _conveyor4Running &&
+        _smallConveyorRunning &&
+        _sandDischargeOpen;
+  }
+
+  bool get sandMovingOnLongConveyor {
+    return !_conveyorEmergencyStopped &&
         _longConveyorRunning &&
+        _conveyor4Running &&
+        _smallConveyorRunning &&
+        _sandDischargeOpen &&
+        _longConveyorSandKg > 0 &&
         hasSandDestination;
   }
 
@@ -129,8 +154,13 @@ class MixerSimulation extends ChangeNotifier {
     if (!_powerOn) return;
 
     if (_stage == _CycleStage.complete) {
-      // لا تبدأ دورة جديدة ما دامت الصومعة تحتوي على الرمل.
-      if (_siloSandKg > 0) return;
+      if (_siloSandKg > 0 ||
+          _smallConveyorSandKg > 0 ||
+          _conveyor4SandKg > 0 ||
+          _longConveyorSandKg > 0) {
+        return;
+      }
+
       _resetCycle();
     }
 
@@ -172,7 +202,7 @@ class MixerSimulation extends ChangeNotifier {
   // فتح أو إغلاق مخرج الصومعة.
   void toggleSandDischarge() {
     if (_conveyorEmergencyStopped) return;
-    if (_siloSandKg <= 0) return;
+    if (_siloSandKg <= 0 && _smallConveyorSandKg <= 0) return;
 
     _sandDischargeOpen = !_sandDischargeOpen;
     _updateConveyorTimer();
@@ -182,7 +212,10 @@ class MixerSimulation extends ChangeNotifier {
   // تشغيل السير الصغير.
   void toggleSmallConveyor() {
     if (_conveyorEmergencyStopped) return;
-    if (_siloSandKg <= 0 || !_sandDischargeOpen) return;
+    if (!_sandDischargeOpen &&
+        _smallConveyorSandKg <= 0) {
+      return;
+    }
 
     _smallConveyorRunning = !_smallConveyorRunning;
     _updateConveyorTimer();
@@ -223,29 +256,34 @@ class MixerSimulation extends ChangeNotifier {
     notifyListeners();
   }
 
-  // إيقاف الطوارئ: تتوقف السيور فورًا ولا تضيع كمية الرمل.
+  // إيقاف الطوارئ: توقف السيور مع الاحتفاظ بكميات الرمل.
   void stopAllConveyors() {
     _conveyorEmergencyStopped = true;
+
     _sandDischargeOpen = false;
     _smallConveyorRunning = false;
     _conveyor4Running = false;
     _longConveyorRunning = false;
+
     _sandDestination = SandDestination.none;
 
     _updateConveyorTimer();
     notifyListeners();
   }
 
-  // تحرير إيقاف الطوارئ، دون تشغيل السيور تلقائيًا.
+  // تحرير إيقاف الطوارئ دون تشغيل تلقائي.
   void releaseConveyorStop() {
     _conveyorEmergencyStopped = false;
     notifyListeners();
   }
 
-  // مؤقت مستقل لنقل الرمل.
+  // مؤقت مستقل لنقل الرمل بين مراحل السيور.
   void _updateConveyorTimer() {
     final shouldMove = !_conveyorEmergencyStopped &&
-        _siloSandKg > 0 &&
+        (_siloSandKg > 0 ||
+            _smallConveyorSandKg > 0 ||
+            _conveyor4SandKg > 0 ||
+            _longConveyorSandKg > 0) &&
         _sandDischargeOpen &&
         _smallConveyorRunning &&
         _conveyor4Running &&
@@ -265,20 +303,72 @@ class MixerSimulation extends ChangeNotifier {
     }
   }
 
-  // نقل الرمل تدريجيًا إلى الوجهة المختارة.
+  // نقل الرمل تدريجيًا من الصومعة إلى الوجهة.
   void _moveSand() {
-    if (!sandMovingOnLongConveyor) {
+    if (_conveyorEmergencyStopped ||
+        !_sandDischargeOpen ||
+        !_smallConveyorRunning ||
+        !_conveyor4Running ||
+        !_longConveyorRunning ||
+        !hasSandDestination) {
       _updateConveyorTimer();
       return;
     }
 
-    // 25 كغ كل نصف ثانية.
-    _siloSandKg -= 25;
+    const double transferStep = 25;
 
-    if (_siloSandKg <= 0) {
+    // المرحلة الأولى: الصومعة إلى السير الصغير.
+    if (_siloSandKg > 0) {
+      final amount = _siloSandKg < transferStep
+          ? _siloSandKg
+          : transferStep;
+
+      _siloSandKg -= amount;
+      _smallConveyorSandKg += amount;
+    }
+
+    // المرحلة الثانية: السير الصغير إلى السير رقم 4.
+    if (_smallConveyorSandKg > 0) {
+      final amount = _smallConveyorSandKg < transferStep
+          ? _smallConveyorSandKg
+          : transferStep;
+
+      _smallConveyorSandKg -= amount;
+      _conveyor4SandKg += amount;
+    }
+
+    // المرحلة الثالثة: السير رقم 4 إلى السير الطويل.
+    if (_conveyor4SandKg > 0) {
+      final amount = _conveyor4SandKg < transferStep
+          ? _conveyor4SandKg
+          : transferStep;
+
+      _conveyor4SandKg -= amount;
+      _longConveyorSandKg += amount;
+    }
+
+    // المرحلة الرابعة: السير الطويل إلى الوجهة المختارة.
+    if (_longConveyorSandKg > 0) {
+      final amount = _longConveyorSandKg < transferStep
+          ? _longConveyorSandKg
+          : transferStep;
+
+      _longConveyorSandKg -= amount;
+      _deliveredSandKg += amount;
+    }
+
+    // إيقاف المنظومة عندما تنتهي جميع الكميات.
+    final totalRemaining = _siloSandKg +
+        _smallConveyorSandKg +
+        _conveyor4SandKg +
+        _longConveyorSandKg;
+
+    if (totalRemaining <= 0.001) {
       _siloSandKg = 0;
+      _smallConveyorSandKg = 0;
+      _conveyor4SandKg = 0;
+      _longConveyorSandKg = 0;
 
-      // إيقاف المنظومة عند فراغ الصومعة.
       _sandDischargeOpen = false;
       _smallConveyorRunning = false;
       _conveyor4Running = false;
@@ -427,8 +517,14 @@ class MixerSimulation extends ChangeNotifier {
           _mixer1LoadKg = 0;
           _mixer1LevelPercent = 0;
 
-          // وصول الحمولة إلى الصومعة بعد اكتمال الدورة.
+          // تخزين الحمولة في الصومعة الموجودة أسفل الخلاط.
           _siloSandKg = 3000;
+
+          // تصفير مسارات النقل السابقة.
+          _smallConveyorSandKg = 0;
+          _conveyor4SandKg = 0;
+          _longConveyorSandKg = 0;
+          _deliveredSandKg = 0;
 
           _stage = _CycleStage.complete;
           _running = false;
@@ -461,8 +557,10 @@ class MixerSimulation extends ChangeNotifier {
   void dispose() {
     _timer?.cancel();
     _conveyorTimer?.cancel();
+
     _timer = null;
     _conveyorTimer = null;
+
     super.dispose();
   }
 }
