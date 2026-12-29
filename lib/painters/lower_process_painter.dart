@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import '../state/mixer_simulation.dart';
 
@@ -283,7 +282,7 @@ class LowerProcessPainter extends CustomPainter {
     }
   }
 
-  // الصومعة التي تستقبل الرمل من الخلاط.
+  // الصومعة: يظهر الرمل حسب الكمية الموجودة فيها.
   void sandSilo(Canvas c, MixerSimulation sim) {
     const x = 700.0;
     const top = 245.0;
@@ -305,6 +304,31 @@ class LowerProcessPainter extends CustomPainter {
 
     c.drawPath(silo, p);
 
+    // قص الرمل داخل حدود الصومعة.
+    if (sim.siloSandKg > 0) {
+      final ratio = (sim.siloSandKg / 3000).clamp(0.0, 1.0);
+      final sandHeight = 108.0 * ratio;
+      final sandTop = top + 132 - sandHeight;
+
+      canvasClip(c, silo);
+
+      p
+        ..color = sandColor
+        ..style = PaintingStyle.fill;
+
+      c.drawRect(
+        Rect.fromLTWH(
+          x + 20,
+          sandTop,
+          160,
+          sandHeight + 8,
+        ),
+        p,
+      );
+
+      c.restore();
+    }
+
     p
       ..color = ink
       ..style = PaintingStyle.stroke
@@ -315,20 +339,14 @@ class LowerProcessPainter extends CustomPainter {
 
     text(c, 'SILO', x + 70, top + 42, size: 20);
 
-    if (sim.sandDischargeOpen) {
-      final sand = Path()
-        ..moveTo(x + 38, top + 65)
-        ..lineTo(x + 162, top + 65)
-        ..lineTo(x + 145, top + 90)
-        ..lineTo(x + 105, top + 115)
-        ..lineTo(x + 95, top + 115)
-        ..lineTo(x + 55, top + 90)
-        ..close();
-
-      p.color = sandColor;
-      p.style = PaintingStyle.fill;
-      c.drawPath(sand, p);
-    }
+    text(
+      c,
+      '${sim.siloSandKg.toStringAsFixed(0)} kg',
+      x + 55,
+      top + 72,
+      size: 15,
+      color: sim.siloHasSand ? Colors.white : ink,
+    );
 
     pipe(c, [
       Offset(x + 100, top + 120),
@@ -354,6 +372,12 @@ class LowerProcessPainter extends CustomPainter {
     text(c, 'SORTIE', x + 215, top + 135, size: 14);
   }
 
+  // قص الرسم داخل حدود الصومعة.
+  void canvasClip(Canvas c, Path path) {
+    c.save();
+    c.clipPath(path);
+  }
+
   // رسم السير مع الرمل الأسود المتحرك.
   void sandBelt(Canvas c, double x1, double x2, double y,
       {required bool running, double thickness = 15}) {
@@ -362,20 +386,24 @@ class LowerProcessPainter extends CustomPainter {
 
     if (!running) return;
 
-    final phase = (DateTime.now().millisecondsSinceEpoch ~/ 180) % 22;
+    final phase =
+        (DateTime.now().millisecondsSinceEpoch ~/ 180) % 22;
 
     for (int i = 0; i < 22; i++) {
-      final segmentX = x1 + ((i * 31.0 + phase * 13.0) % (x2 - x1 - 12));
+      final segmentX =
+          x1 + ((i * 31.0 + phase * 13.0) % (x2 - x1 - 12));
 
       rect(c, segmentX, y + 2, 24, thickness - 4,
           sandColor, border: const Color(0xFF29231F), stroke: 1);
     }
 
     for (int i = 0; i < 35; i++) {
-      final sx = x1 + ((i * 47.0 + phase * 9.0) % (x2 - x1 - 4));
+      final sx =
+          x1 + ((i * 47.0 + phase * 9.0) % (x2 - x1 - 4));
 
-      p.color = const Color(0xFF35302B);
-      p.style = PaintingStyle.fill;
+      p
+        ..color = const Color(0xFF35302B)
+        ..style = PaintingStyle.fill;
 
       c.drawCircle(Offset(sx, y + 5 + (i % 3) * 3.0), 2, p);
     }
@@ -391,31 +419,36 @@ class LowerProcessPainter extends CustomPainter {
       const Offset(1010, 390),
     ], color: ink, width: 5);
 
+    // السير الأول.
     sandBelt(
       c,
       800,
       1010,
       beltY,
-      running: sim.sandDischargeOpen && sim.smallConveyorRunning,
+      running: sim.siloHasSand &&
+          sim.sandDischargeOpen &&
+          sim.smallConveyorRunning,
     );
 
+    // السير رقم 4.
     sandBelt(
       c,
       1015,
       1420,
       beltY,
-      running: sim.sandDischargeOpen &&
+      running: sim.siloHasSand &&
+          sim.sandDischargeOpen &&
           sim.smallConveyorRunning &&
           sim.conveyor4Running,
     );
 
+    // السير الطويل.
     sandBelt(
       c,
       1425,
       2940,
       beltY,
-      running: sim.sandMovingOnLongConveyor &&
-          sim.hasSandDestination,
+      running: sim.sandMovingOnLongConveyor,
       thickness: 17,
     );
 
@@ -456,8 +489,9 @@ class LowerProcessPainter extends CustomPainter {
         Offset(targetX, 425),
       ], color: sandColor, width: 9);
 
-      p.color = sandColor;
-      p.style = PaintingStyle.fill;
+      p
+        ..color = sandColor
+        ..style = PaintingStyle.fill;
 
       c.drawCircle(Offset(targetX, 416), 5, p);
     }
