@@ -6,7 +6,6 @@ import '../painters/three_lignes_painter.dart';
 import '../state/mixer_simulation.dart';
 import '../models/equipment.dart';
 import '../widgets/equipment_details_sheet.dart';
-import '../widgets/scada_header.dart';
 
 class MixerScreen extends StatefulWidget {
   const MixerScreen({super.key});
@@ -22,7 +21,6 @@ class _MixerScreenState extends State<MixerScreen> {
   static const double lineWidth = 1216;
   static const double lowerProcessTop = 1280;
 
-  // مفاتيح الكهرباء I الثلاثة.
   static const Rect _iButtonBounds = Rect.fromLTWH(
     24,
     36,
@@ -30,7 +28,6 @@ class _MixerScreenState extends State<MixerScreen> {
     65,
   );
 
-  // أزرار تشغيل الخلاطات M.
   static const Rect _mButtonBounds = Rect.fromLTWH(
     33,
     466,
@@ -129,7 +126,11 @@ class _MixerScreenState extends State<MixerScreen> {
   void initState() {
     super.initState();
 
-    // إخفاء أشرطة النظام السوداء.
+    SystemChrome.setPreferredOrientations([
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+    ]);
+
     SystemChrome.setEnabledSystemUIMode(
       SystemUiMode.immersiveSticky,
     );
@@ -168,8 +169,9 @@ class _MixerScreenState extends State<MixerScreen> {
       simulation.dispose();
     }
 
+    SystemChrome.setPreferredOrientations([]);
     SystemChrome.setEnabledSystemUIMode(
-      SystemUiMode.edgeToEdge,
+      SystemUiMode.immersiveSticky,
     );
 
     super.dispose();
@@ -209,16 +211,15 @@ class _MixerScreenState extends State<MixerScreen> {
       return true;
     }
 
-    // السير الصغير الخارج من الصومعة.
+    // السير الصغير.
     if (position.dx >= 800 &&
         position.dx <= 1010 &&
         lowerY >= 375 &&
         lowerY <= 415) {
       setState(() {
-        if (sim.conveyorEmergencyStopped) {
-          return;
+        if (!sim.conveyorEmergencyStopped) {
+          sim.toggleSmallConveyor();
         }
-        sim.toggleSmallConveyor();
       });
 
       return true;
@@ -230,10 +231,9 @@ class _MixerScreenState extends State<MixerScreen> {
         lowerY >= 375 &&
         lowerY <= 415) {
       setState(() {
-        if (sim.conveyorEmergencyStopped) {
-          return;
+        if (!sim.conveyorEmergencyStopped) {
+          sim.toggleConveyor4();
         }
-        sim.toggleConveyor4();
       });
 
       return true;
@@ -245,16 +245,15 @@ class _MixerScreenState extends State<MixerScreen> {
         lowerY >= 375 &&
         lowerY <= 415) {
       setState(() {
-        if (sim.conveyorEmergencyStopped) {
-          return;
+        if (!sim.conveyorEmergencyStopped) {
+          sim.toggleLongConveyor();
         }
-        sim.toggleLongConveyor();
       });
 
       return true;
     }
 
-    // اختيار وجهة الرمل: PP1.
+    // PP1.
     if ((position - Offset(1150, lowerProcessTop + 454)).distance <= 35) {
       setState(() {
         if (!sim.conveyorEmergencyStopped) {
@@ -265,7 +264,7 @@ class _MixerScreenState extends State<MixerScreen> {
       return true;
     }
 
-    // اختيار وجهة الرمل: PP2.
+    // PP2.
     if ((position - Offset(1730, lowerProcessTop + 454)).distance <= 35) {
       setState(() {
         if (!sim.conveyorEmergencyStopped) {
@@ -276,7 +275,7 @@ class _MixerScreenState extends State<MixerScreen> {
       return true;
     }
 
-    // اختيار وجهة الرمل: PM3.
+    // PM3.
     if ((position - Offset(2310, lowerProcessTop + 454)).distance <= 35) {
       setState(() {
         if (!sim.conveyorEmergencyStopped) {
@@ -287,7 +286,7 @@ class _MixerScreenState extends State<MixerScreen> {
       return true;
     }
 
-    // اختيار وجهة الرمل: GP4.
+    // GP4.
     if ((position - Offset(2890, lowerProcessTop + 454)).distance <= 35) {
       setState(() {
         if (!sim.conveyorEmergencyStopped) {
@@ -308,41 +307,31 @@ class _MixerScreenState extends State<MixerScreen> {
       return;
     }
 
-    // مفاتيح الكهرباء I: كل مفتاح يتحكم في خط مستقل.
+    // مفاتيح الكهرباء المستقلة للخطوط الثلاثة.
     for (int i = 0; i < 3; i++) {
-      final offset = i * lineWidth;
-
       final buttonBounds = _iButtonBounds.shift(
-        Offset(offset, 0),
+        Offset(i * lineWidth, 0),
       );
 
       if (buttonBounds.contains(position)) {
-        setState(() {
-          _simulations[i].togglePower();
-        });
-
+        _simulations[i].togglePower();
         return;
       }
     }
 
-    // أزرار تشغيل الخلاطات M الثلاثة.
+    // أزرار تشغيل الخلاطات M.
     for (int i = 0; i < 3; i++) {
-      final offset = i * lineWidth;
-
       final buttonBounds = _mButtonBounds.shift(
-        Offset(offset, 0),
+        Offset(i * lineWidth, 0),
       );
 
       if (buttonBounds.contains(position)) {
-        setState(() {
-          _simulations[i].toggleRun();
-        });
-
+        _simulations[i].toggleRun();
         return;
       }
     }
 
-    // الضغط على المعدات لعرض تفاصيلها.
+    // تفاصيل المعدات.
     for (final item in _equipment.reversed) {
       if (item.bounds.contains(position)) {
         final lineNumber = int.parse(
@@ -368,120 +357,46 @@ class _MixerScreenState extends State<MixerScreen> {
     }
   }
 
-  Widget _lineButton(int index) {
-    return Expanded(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 3),
-        child: ElevatedButton(
-          onPressed: () {
-            setState(() {
-              _simulations[index].toggleRun();
-            });
-          },
-          child: Text(
-            'Ligne ${index + 1}\n'
-            '${_simulations[index].running ? 'STOP' : 'START'}',
-            textAlign: TextAlign.center,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _functionKeyBar() {
-    return Container(
-      width: double.infinity,
-      color: const Color(0xFF17232B),
-      padding: const EdgeInsets.symmetric(
-        horizontal: 5,
-        vertical: 5,
-      ),
-      child: Row(
-        children: List.generate(
-          12,
-          (index) {
-            return Expanded(
-              child: Container(
-                margin: const EdgeInsets.symmetric(
-                  horizontal: 1,
-                ),
-                padding: const EdgeInsets.symmetric(
-                  vertical: 7,
-                ),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEFE6EF),
-                  border: Border.all(
-                    color: const Color(0xFF8C7A8B),
-                  ),
-                ),
-                child: Text(
-                  'F${index + 1}',
-                  style: const TextStyle(
-                    fontSize: 10,
-                    color: Colors.black,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF111820),
-      body: Column(
-        children: [
-          AnimatedBuilder(
-            animation: Listenable.merge(_simulations),
-            builder: (context, child) {
-              return ScadaHeader(
-                running: _simulations.any(
-                  (simulation) => simulation.running,
-                ),
-              );
-            },
-          ),
-          Expanded(
-            child: InteractiveViewer(
-              minScale: 0.2,
-              maxScale: 3.0,
-              constrained: false,
-              boundaryMargin: const EdgeInsets.all(100),
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTapUp: _onDrawingTap,
-                child: CustomPaint(
-                  size: const Size(
-                    lineWidth * 3,
-                    ThreeLignesPainter.h,
-                  ),
-                  painter: ThreeLignesPainter(
-                    simulation1: _simulations[0],
-                    simulation2: _simulations[1],
-                    simulation3: _simulations[2],
+      backgroundColor: const Color(0xFF087D91),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          return InteractiveViewer(
+            minScale: 0.2,
+            maxScale: 4.0,
+            constrained: true,
+            boundaryMargin: const EdgeInsets.all(100),
+            child: SizedBox(
+              width: constraints.maxWidth,
+              height: constraints.maxHeight,
+              child: FittedBox(
+                fit: BoxFit.contain,
+                alignment: Alignment.center,
+                child: SizedBox(
+                  width: lineWidth * 3,
+                  height: ThreeLignesPainter.h,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTapUp: _onDrawingTap,
+                    child: CustomPaint(
+                      size: Size(
+                        lineWidth * 3,
+                        ThreeLignesPainter.h,
+                      ),
+                      painter: ThreeLignesPainter(
+                        simulation1: _simulations[0],
+                        simulation2: _simulations[1],
+                        simulation3: _simulations[2],
+                      ),
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(6),
-            child: Row(
-              children: [
-                _lineButton(0),
-                _lineButton(1),
-                _lineButton(2),
-              ],
-            ),
-          ),
-          _functionKeyBar(),
-        ],
+          );
+        },
       ),
     );
   }
